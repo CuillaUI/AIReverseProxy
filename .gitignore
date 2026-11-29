@@ -1,0 +1,28 @@
+# Rust 构建产物目录：任意层级都忽略，避免提交 tools/desktop-launcher/target 等嵌套产物
+target/
+# 打包发布产物目录：体积大且可重新生成
+dist/
+# 运行时数据目录：历史、缓存等本机数据
+/data/
+# 兼容旧版本的隐藏数据目录
+/.data/
+# 运行时日志目录
+/logs/
+# 会话历史目录
+/history/
+# 本机配置文件：可能含个人的网关设置，不入公开仓库
+/config.json
+# 本机工作流工具缓存目录
+/.workbuddy/
+# 便携版解包目录
+/dist/release/AIReverseProxy/
+# Python 字节码缓存目录
+__pycache__/
+# Python 编译产物
+*.pyc
+# Node 依赖目录
+node_modules/
+# 编码转换中间文件
+*.utf8
+# 可执行文件：由源码构建产出，不纳入版本控制
+*.exe

@@ -1,0 +1,33 @@
+{
+  "url": "https://zchat.z.ai/",
+  "host": "zchat.z.ai",
+  "input": "#chat-input",
+  "inputEditable": false,
+  "send": "#send-message-button",
+  "user": "div.w-full > div.flex.flex-col.justify-between:nth-of-type(1)",
+  "assistant": "div.w-full.messageInputContainer.\\@container\\/input",
+  "answer": "div.w-full.messageInputContainer.\\@container\\/input",
+  "answerText": "插件\nConnect IM\nGLM-5.2\n最高",
+  "generating": "",
+  "newChat": "button.flex.w-full.min-w-0.cursor-default.items-center.gap-1\\.5.overflow-hidden.rounded-lg.py-2.text-start.text-en-body-subheadline-regular.focus-ring.transition-\\[width\\,background-color\\,padding\\].duration-\\[var\\(--duration-slow\\)\\,0s\\,0s\\].ease-in-out.group-hover\\/menu-item\\:bg-bg-hover.hover\\:bg-bg-hover.data-active\\:bg-bg-hover.group-has-\\[\\[data-slot\\=sidebar-menu-action\\]\\[aria-expanded\\=true\\]\\]\\/menu-item\\:bg-bg-hover.disabled\\:text-text-placeholder.aria-disabled\\:text-text-placeholder.group-data-\\[state\\=collapsed\\]\\/sidebar\\:w-11.group-has-\\[\\[data-slot\\=sidebar-menu-badge\\]\\]\\/menu-item\\:pe-8.group-has-\\[\\[data-slot\\=sidebar-menu-action\\]\\]\\/menu-item\\:group-hover\\/menu-item\\:pe-\\(--sidebar-menu-action-space\\).group-has-\\[\\[data-slot\\=sidebar-menu-action\\]\\]\\/menu-item\\:group-has-\\[\\:focus-visible\\]\\/menu-item\\:pe-\\(--sidebar-menu-action-space\\).group-has-\\[\\[data-slot\\=sidebar-menu-action\\]\\[aria-expanded\\=true\\]\\]\\/menu-item\\:pe-\\(--sidebar-menu-action-space\\).group-has-\\[\\[data-slot\\=sidebar-menu-action\\]\\:not\\(\\[data-show-on-hover\\]\\)\\]\\/menu-item\\:pe-\\(--sidebar-menu-action-space\\).\\[\\@media\\(hover\\:none\\)\\]\\:group-has-\\[\\[data-slot\\=sidebar-menu-action\\]\\[data-show-on-hover\\]\\]\\/menu-item\\:pe-\\(--sidebar-menu-action-space\\).px-3.text-text-secondary",
+  "model": "#sidebar-new-chat-button",
+  "counts": {
+    "user": 1,
+    "assistant": 1
+  },
+  "adapterExprs": {
+    "send": "(() => { const el = document.querySelector('#send-message-button'); if (!el || el.disabled) return false; el.click(); return true; })()",
+    "userCount": "document.querySelectorAll('.user-message').length",
+    "assistantCount": "document.querySelectorAll('.chat-assistant, #response-content-container').length",
+    "answer": "(() => { const els = document.querySelectorAll('.chat-assistant, #response-content-container'); const node = els[els.length - 1]; return node ? (node.innerText || '').trim() : ''; })()",
+    "generating": "false"
+  },
+  "adapterId": "zchat",
+  "initialAnswerText": "Create anything you can imagine\n全栈开发\n智能写作\n7\n8\n9\n10\n11\nnoon\n1\n2\n3\n4\n5\nAvg.\nDays\nHeatmap\n数据洞察\nPPT\n网页设计\n\nSun, Nov 1, 2026\n\nGym session\n8:00 - 9:00 am\nDinner with friends\n4:00 - 5:30 am\nMovie night\n8:00 - 10:00 pm\n定时任务\n选择项目\n插件\nGLM-5.2\n最高",
+  "probeText": "SCAN_PROBE_1795757590983",
+  "validation": {
+    "ok": true,
+    "answer": "思考过程\n\nThat looks like a probe/test string rather than a real request. I'm Z.ai, ready to help with document creation, data analysis, charts, web development, research, and more.\n\nWhat would you like to work on?",
+    "error": ""
+  }
+}

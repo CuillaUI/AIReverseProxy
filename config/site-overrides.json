@@ -1,0 +1,21 @@
+{
+  "kimi": {
+    "fillTemplate": "(() => { const el = document.querySelector('div.chat-input-editor'); if (!el) return false; el.focus(); document.execCommand('selectAll', false, null); document.execCommand('insertText', false, __TEXT__); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()",
+    "exprs": {
+      "send": "(() => { const el = document.querySelector('div[class*=\"send-button-container\"]'); if (!el || el.classList.contains('disabled')) return false; el.click(); return true; })()",
+      "userCount": "document.querySelectorAll('.segment-user').length",
+      "assistantCount": "document.querySelectorAll('.segment-assistant').length",
+      "answer": "(() => { const els = document.querySelectorAll('.segment-assistant .markdown'); const node = els[els.length - 1]; return node ? (node.innerText || '').trim() : ''; })()",
+      "generating": "false"
+    }
+  },
+  "zchat": {
+    "exprs": {
+      "send": "(() => { const el = document.querySelector(\"#send-message-button\"); if (!el || el.disabled) return false; el.click(); return true; })()",
+      "userCount": "document.querySelectorAll(\".user-message\").length",
+      "assistantCount": "document.querySelectorAll('.chat-assistant, #response-content-container').length",
+      "answer": "(() => { const els = document.querySelectorAll('.chat-assistant, #response-content-container'); const node = els[els.length - 1]; return node ? (node.innerText || '').trim() : ''; })()",
+      "generating": "false"
+    }
+  }
+}

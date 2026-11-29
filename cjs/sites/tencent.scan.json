@@ -1,0 +1,71 @@
+{
+  "url": "https://aistudio.tencent.com/",
+  "host": "aistudio.tencent.com",
+  "input": "textarea.t-textarea__inner.t-resize-none",
+  "inputEditable": false,
+  "send": "div.hy-chat-input-send-btn.hy-chat-input-send-btn--disabled",
+  "user": "div.agent-chat__list__item.agent-chat__list__item--human.agent-chat__list__item--first",
+  "assistant": "div.hy-detail-block-header",
+  "answer": "div.hy-detail-block-header",
+  "answerText": "已深度思考（用时1.44秒）",
+  "generating": "",
+  "newChat": "",
+  "model": "div.t-select__wrap.home4-model-ctrl",
+  "counts": {
+    "user": 4,
+    "assistant": 3
+  },
+  "adapterExprs": {
+    "input": "(() => { const el = document.querySelector(\"textarea.t-textarea__inner\"); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()",
+    "send": "(() => { const el = document.querySelector(\"div.hy-chat-input-send-btn\"); if (!el || el.classList.contains(\"hy-chat-input-send-btn--disabled\")) return false; el.click(); return true; })()",
+    "generating": "(() => { const el=document.querySelector(\".agent-chat__list__content-loading\"); if(!el) return false; const r=el.getBoundingClientRect(); const s=getComputedStyle(el); return r.width>0&&r.height>0&&s.display!==\"none\"&&s.visibility!==\"hidden\"; })()",
+    "userCount": "document.querySelectorAll(\".agent-chat__list__item--human\").length",
+    "assistantCount": "document.querySelectorAll(\".agent-chat__list__item--ai\").length",
+    "answer": "(() => { const els=document.querySelectorAll(\".agent-chat__list__item--ai .hyc-content-md\"); const node=els[els.length-1]; return node ? (node.innerText||\"\").trim() : \"\"; })()"
+  },
+  "models": [
+    {
+      "id": "hy4-flash",
+      "name": "Hy4 flash"
+    },
+    {
+      "id": "hy4",
+      "name": "Hy4"
+    },
+    {
+      "id": "hy3",
+      "name": "Hy3"
+    },
+    {
+      "id": "hunyuan-translation-pro-chat",
+      "name": "Hy-MT3-30B-A3B"
+    },
+    {
+      "id": "hunyuan-mt-7b-chat",
+      "name": "Hy-MT3-7B"
+    },
+    {
+      "id": "hunyuan-mt-1.8b-chat",
+      "name": "Hy-MT3-1.8B"
+    }
+  ],
+  "modelControl": ".home4-model-ctrl",
+  "modelOption": ".home4-model-ctrl__popup .home4-model-ctrl__item",
+  "modelControls": [
+    ".home4-model-ctrl",
+    ".model-ctrl-bar__item--selection"
+  ],
+  "modelOptions": [
+    ".home4-model-ctrl__popup .home4-model-ctrl__item",
+    ".model-selection-dialog__content-item"
+  ],
+  "modelConfirm": ".model-selection-dialog__btn--confirm",
+  "adapterId": "tencent",
+  "initialAnswerText": "Hy4 flash\nNew\nHy AI Studio\nHigh\n你可以这样问\n看看冰箱，给我推荐高蛋白晚餐\n根据上传的截图，进行解题\n以“怀念父亲”为题，写一首现代诗\n桌子上有 3 只朝上的茶杯，每次翻转 2 只，能否经过若干次翻转使得 3 只被子的杯口全部朝下呢\nGallery\n查看全部\n视觉理解\n在 28 亿像素航拍图中定位约 2 米的屋顶构件\n仅凭文字描述，自主写代码裁切搜索定位\n办公\n金融估值建模及个股研究报告\n为特斯拉建模写研报，交付 Excel 和 PDF\n编码\n腾讯企鹅岛数字沙盘\n单文件 3D 还原企鹅岛，支持漫游与剖切\n深圳市腾讯计算机系统有限公司ICP备案/许可证号：粤 B2-20090059粤公网安备 44030502008569 号｜Copyright © 1998 - 2026 Tencent. All Rights Reserved.",
+  "probeText": "SCAN_PROBE_1795762179654",
+  "validation": {
+    "ok": true,
+    "answer": "I received SCAN_PROBE_1795762179654. What would you like me to do with it?",
+    "error": ""
+  }
+}

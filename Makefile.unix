@@ -1,0 +1,50 @@
+# AIReverseProxy 跨平台构建（macOS / Linux） // 跨平台说明
+# 与 Windows 版 Makefile 目标一致，但使用 POSIX sh 命令。 // 用途说明
+# 注意：Node 驱动与浏览器探测已含 cfg!(windows) 分支；Linux/macOS 需本机 Chrome/Chromium 与 Node 18+。 // 环境说明
+
+SHELL := /bin/sh // 使用 POSIX shell // 跨平台
+CARGO   ?= cargo // cargo 命令 // 可覆盖
+BIN     := AIReverseProxy // 可执行文件名（无 .exe） // Unix 命名
+DIST    := dist // 发布目录 // 输出
+RELEASE := target/release // 编译产物目录 // cargo 默认
+PKG     := $(DIST)/release // 打包目录 // 输出
+PKGNAME := AIReverseProxy // 包名 // 标识
+STAGE   := $(PKG)/$(PKGNAME) // 暂存目录 // 打包
+ARCHIVE := $(PKG)/$(PKGNAME).tar.gz // 压缩包 // tar.gz
+
+.PHONY: all build dist drivers release clean run check // 声明伪目标 // 避免同名文件
+
+all: release // 默认目标 // 打包
+
+check: // 编译检查 // 快速验证
+	$(CARGO) check // 仅检查不生成 // 速度
+
+build: // 编译发布版 // 优化
+	$(CARGO) build --release // _release 优化 // 产物
+
+drivers: // 同步驱动到 dist // 复制
+	mkdir -p "$(DIST)/cjs" // 确保目录 // 存在
+	cp -R cjs/. "$(DIST)/cjs/" // 复制驱动 // 递归
+
+dist: build drivers // 组装 dist // 依赖
+	cp -f "$(RELEASE)/$(BIN)" "$(DIST)/$(BIN)" // 复制可执行文件 // 覆盖
+	@if [ -f config.json ]; then cp -f config.json "$(DIST)/config.json"; fi // 有配置则复制 // 条件
+	@echo "dist ready: $(DIST)/$(BIN) + $(DIST)/cjs/*-driver.cjs" // 提示就绪 // 输出
+
+release: dist // 打便携包 // 依赖
+	rm -rf "$(STAGE)" // 清理旧暂存 // 干净
+	mkdir -p "$(STAGE)" // 创建暂存 // 目录
+	cp -f "$(DIST)/$(BIN)" "$(STAGE)/$(BIN)" // 复制可执行文件 // 装入
+	cp -R "$(DIST)/cjs" "$(STAGE)/cjs" // 复制驱动 // 装入
+	"$(STAGE)/$(BIN)" init // 生成默认配置 // 初始化
+	@if [ -f README.md ]; then cp -f README.md "$(STAGE)/README.md"; fi // 有 README 则复制 // 条件
+	rm -f "$(ARCHIVE)" // 删除旧压缩包 // 干净
+	tar -czf "$(ARCHIVE)" -C "$(PKG)" "$(PKGNAME)" // 打 tar.gz 包 // 压缩
+	@echo "release ready: $(ARCHIVE)" // 提示完成 // 输出
+
+clean: // 清理构建产物 // 干净
+	$(CARGO) clean // 清理 target // cargo
+	rm -rf "$(DIST)" // 清理 dist // 输出
+
+run: dist // 本地运行 // 依赖
+	"$(DIST)/$(BIN)" run // 启动网关 // 运行

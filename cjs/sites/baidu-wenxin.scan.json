@@ -1,0 +1,18 @@
+{
+  "url": "https://wenxin.baidu.com/",
+  "host": "wenxin.baidu.com",
+  "input": "#chat-textarea",
+  "inputEditable": false,
+  "send": "",
+  "user": "div.chat-aside-user-mask.unlogin",
+  "assistant": "div.aside-main-tab.normal",
+  "answer": "div.aside-main-tab.normal.new-task-tab",
+  "answerText": "新任务",
+  "generating": "",
+  "newChat": "",
+  "model": "",
+  "counts": {
+    "user": 1,
+    "assistant": 4
+  }
+}

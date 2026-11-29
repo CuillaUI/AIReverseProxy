@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "sites": {
+    "kimi": {
+      "hosts": [
+        "kimi.com",
+        "www.kimi.com"
+      ],
+      "scan": {
+        "input": "div.chat-input-editor",
+        "inputEditable": true,
+        "send": "div[class*=\"send-button-container\"]",
+        "user": ".segment-user",
+        "assistant": ".segment-assistant",
+        "answer": ".segment-assistant .markdown",
+        "generating": ""
+      },
+      "fillTemplate": "(() => { const el = document.querySelector('div.chat-input-editor'); if (!el) return false; el.focus(); document.execCommand('selectAll', false, null); document.execCommand('insertText', false, __TEXT__); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()",
+      "exprs": {
+        "send": "(() => { const el = document.querySelector('div[class*=\"send-button-container\"]'); if (!el || el.classList.contains('disabled')) return false; el.click(); return true; })()",
+        "userCount": "document.querySelectorAll('.segment-user').length",
+        "assistantCount": "document.querySelectorAll('.segment-assistant').length",
+        "answer": "(() => { const els = document.querySelectorAll('.segment-assistant .markdown'); const node = els[els.length - 1]; return node ? (node.innerText || '').trim() : ''; })()",
+        "generating": "false"
+      },
+      "account": "(() => { const img = document.querySelector('img.user-avatar'); return img ? (img.getAttribute('alt') || '') : ''; })()"
+    },
+    "zchat": {
+      "hosts": [
+        "zchat.z.ai"
+      ],
+      "scan": {
+        "input": "#chat-input",
+        "inputEditable": false,
+        "send": "#send-message-button",
+        "user": ".user-message",
+        "assistant": ".chat-assistant, #response-content-container",
+        "answer": ".chat-assistant, #response-content-container",
+        "generating": ""
+      },
+      "exprs": {
+        "send": "(() => { const el = document.querySelector('#send-message-button'); if (!el || el.disabled) return false; el.click(); return true; })()",
+        "userCount": "document.querySelectorAll('.user-message').length",
+        "assistantCount": "document.querySelectorAll('.chat-assistant, #response-content-container').length",
+        "answer": "(() => { const els = document.querySelectorAll('.chat-assistant, #response-content-container'); const node = els[els.length - 1]; return node ? (node.innerText || '').trim() : ''; })()",
+        "generating": "false"
+      }
+    },
+    "doubao": {
+      "hosts": [
+        "doubao.com",
+        "www.doubao.com"
+      ],
+      "exprs": {
+        "clearFailure": "(() => { document.querySelectorAll('[data-testid=\"message_box_failed_icon\"]').forEach((e) => e.remove()); return true; })()"
+      }
+    },
+    "baidu-wenxin": {
+      "hosts": [
+        "yiyan.baidu.com"
+      ],
+      "scan": {
+        "input": "#chat-textarea",
+        "inputEditable": false,
+        "send": ".ci-submit-button",
+        "user": ".cs-question-bubble",
+        "assistant": ".conversation-flow-answer-container",
+        "answer": ".chat-search-answer-generate",
+        "generating": ".capsule-loading"
+      }
+    },
+    "tencent": {
+      "hosts": [
+        "aistudio.tencent.com"
+      ],
+      "scan": {
+        "input": "textarea.t-textarea__inner",
+        "send": "div.hy-chat-input-send-btn",
+        "inputEditable": false,
+        "model": ".home4-model-ctrl",
+        "generating": "",
+        "user": ".agent-chat__list__item--human",
+        "assistant": ".agent-chat__list__item--ai",
+        "answer": ".agent-chat__list__item--ai .hyc-content-md"
+      },
+      "exprs": {
+        "input": "(() => { const el = document.querySelector(\"textarea.t-textarea__inner\"); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()",
+        "send": "(() => { const el = document.querySelector(\"div.hy-chat-input-send-btn\"); if (!el || el.classList.contains(\"hy-chat-input-send-btn--disabled\")) return false; el.click(); return true; })()",
+        "generating": "(() => { const el=document.querySelector(\".agent-chat__list__content-loading\"); if(!el) return false; const r=el.getBoundingClientRect(); const s=getComputedStyle(el); return r.width>0&&r.height>0&&s.display!==\"none\"&&s.visibility!==\"hidden\"; })()",
+        "userCount": "document.querySelectorAll(\".agent-chat__list__item--human\").length",
+        "assistantCount": "document.querySelectorAll(\".agent-chat__list__item--ai\").length",
+        "answer": "(() => { const els=document.querySelectorAll(\".agent-chat__list__item--ai .hyc-content-md\"); const node=els[els.length-1]; return node ? (node.innerText||\"\").trim() : \"\"; })()"
+      },
+      "models": [
+        {
+          "id": "hy4-flash",
+          "name": "Hy4 flash"
+        },
+        {
+          "id": "hy4",
+          "name": "Hy4"
+        },
+        {
+          "id": "hy3",
+          "name": "Hy3"
+        },
+        {
+          "id": "hunyuan-translation-pro-chat",
+          "name": "Hy-MT3-30B-A3B"
+        },
+        {
+          "id": "hunyuan-mt-7b-chat",
+          "name": "Hy-MT3-7B"
+        },
+        {
+          "id": "hunyuan-mt-1.8b-chat",
+          "name": "Hy-MT3-1.8B"
+        }
+      ],
+      "modelControl": ".home4-model-ctrl",
+      "modelOption": ".home4-model-ctrl__popup .home4-model-ctrl__item",
+      "modelControls": [
+        ".home4-model-ctrl",
+        ".model-ctrl-bar__item--selection"
+      ],
+      "modelOptions": [
+        ".home4-model-ctrl__popup .home4-model-ctrl__item",
+        ".model-selection-dialog__content-item"
+      ],
+      "modelConfirm": ".model-selection-dialog__btn--confirm"
+    }
+  },
+  "patterns": [
+    {
+      "id": "rich-text-editor",
+      "when": {
+        "inputEditable": true
+      },
+      "fillTemplate": "(() => { const el = document.querySelector(__INPUT__); if (!el) return false; el.focus(); document.execCommand('selectAll', false, null); document.execCommand('insertText', false, __TEXT__); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()"
+    },
+    {
+      "id": "message-node-candidates",
+      "when": {
+        "missingUser": true
+      },
+      "scan": {
+        "user": "[class*=\"user-message\"],[class*=\"message-user\"],.chat-user,.segment-user,.user-message",
+        "assistant": "[class*=\"assistant-message\"],[class*=\"message-assistant\"],.chat-assistant,.segment-assistant,.assistant-message,.markdown-prose",
+        "answer": ".chat-assistant,.segment-assistant,.markdown-prose,.assistant-message,[class*=\"answer-content\"]"
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "url": "https://www.kimi.com/",
+  "host": "www.kimi.com",
+  "input": "div.chat-input-editor",
+  "inputEditable": true,
+  "send": "div.send-button-container.disabled",
+  "user": "div.user-area",
+  "assistant": "div.resize-container",
+  "answer": "div.resize-container",
+  "answerText": "认识 Kimi\nwelcome",
+  "generating": "",
+  "newChat": "a.logo",
+  "model": "span.next-sidebar-nav-item__badge",
+  "counts": {
+    "user": 1,
+    "assistant": 2
+  },
+  "initialAnswerText": "升级套餐\n\n\n\n\n输入 \"/\" 唤起插件和技能\n快速\n进阶\n新建项目\n插件\n使用客户端\n3D Make\nPPT\n深度研究\n文档\n构建应用\n表格\n设计\n探索灵感",
+  "probeText": "SCAN_PROBE_1795753655656",
+  "validation": {
+    "ok": true,
+    "answer": "认识 Kimi welcome",
+    "error": ""
+  }
+}
