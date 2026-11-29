@@ -9,6 +9,8 @@ html,body { height: 100%; overflow: hidden; } /* 锁定页面为单屏，禁止�
 body { font: 14px/1.6 system-ui,"Microsoft YaHei",sans-serif; margin: 0; padding: 16px 16px 76px; color: #222; background: linear-gradient(135deg,#f7f8fa,#eef3fa); display: grid; grid-template-columns: 190px 1fr; grid-template-rows: 44px 1fr; gap: 12px; } /* 页面改为左侧菜单加右侧内容的网格布局 */
 body.nav-collapsed { grid-template-columns: 56px 1fr; } /* 收起导航后只保留图标宽度，给对话区让出空间 */
 .version-footer { position: fixed; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 45; color: #6b7280; font-size: 11px; pointer-events: none; } /* 在窗口最下方正中间显示版本号与版权信息 */
+.repo-footer { position: fixed; left: 16px; bottom: 2px; z-index: 45; color: #6b7280; font-size: 11px; text-decoration: none; cursor: pointer; transition: color .2s; } /* 在窗口最下方左侧显示 GitHub 仓库链接 */
+.repo-footer:hover { color: #185FA5; text-decoration: underline; } /* 悬停时高亮仓库链接，提示可点击 */
 h1 { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 500; margin: 0; grid-column: 1 / -1; grid-row: 1; align-self: center; } /* 标题占据整行并固定高度，左侧显示 LOGO */
 .brand-logo { width: 34px; height: 34px; object-fit: contain; } /* 设置标题栏 LOGO 尺寸，透明背景不添加底色或阴影 */
 button { font: inherit; padding: 6px 12px; border: 1px solid #d0d4da; border-radius: 6px; background: #fff; color: #222; cursor: pointer; } /* 设置按钮基础样式 */
@@ -235,6 +237,7 @@ section { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; } /* 各�
 </section> <!-- 额度续接面板结束 -->
 <div class="dock"> <button data-section="gateway" data-name="网关控制" title="网关控制">⌂</button> <button data-section="chat" data-name="对话" title="对话">◫</button> <button data-section="scan" data-name="站点扫描" title="站点扫描">⌕</button> <button data-section="config" data-name="配置管理" title="配置管理">⚙</button> <button data-section="selectors" data-name="选择器维护" title="选择器维护">✎</button> </div> <!-- 底部玻璃停靠栏，选择器维护放在最后 -->
 <div id="versionFooter" class="version-footer">v0.01 · © 2026 CuillaUI · MIT</div> <!-- 底部版本号与版权信息 -->
+<a id="repoLink" class="repo-footer" href="https://github.com/CuillaUI/AIReverseProxy" target="_blank" rel="noopener noreferrer" title="在浏览器中打开 GitHub 仓库">GitHub · CuillaUI/AIReverseProxy</a> <!-- 底部左侧 GitHub 仓库链接 -->
 <div id="sessionMenu" class="context-menu hidden"><button title="删除选中的对话记录" id="sessionDelete">删除此对话记录</button></div> <!-- 会话右键菜单 -->
 <div id="detailOverlay" class="detail-overlay hidden"> <div id="detailSheet" class="detail-sheet"> <div class="detail-head"><h2 id="detailTitle"></h2><button id="detailClose" title="关闭详情">关闭</button></div> <pre id="detailBody"></pre> </div> </div> <!-- 原位放大详情视图 -->
 <script> // 页面脚本开始
@@ -769,6 +772,12 @@ async function loadVersion() { // 定义加载版本号与版权信息的函数
     $('#versionFooter').textContent = 'v' + (info.version || '0.01') + ' · ' + (info.copyright || '© 2026 CuillaUI') + ' · ' + (info.license || 'MIT'); // 更新底部显示
   } catch (e) { $('#versionFooter').textContent = 'v0.01 · © 2026 CuillaUI · MIT'; } // 读取失败时显示默认信息
 } // 版本加载函数结束
+$('#repoLink').addEventListener('click', (event) => { // 注册底部 GitHub 仓库链接的点击事件
+  if (window.api && window.api.openExternal) { // 判断是否运行在 Electron 主进程桥接环境
+    event.preventDefault(); // 阻止在控制台窗口内部跳转，避免界面被仓库页面替换
+    window.api.openExternal(event.currentTarget.href); // 交给系统默认浏览器打开仓库地址
+  } // 桥接环境判断结束
+}); // 仓库链接点击事件结束
 async function loadLogs() { // 定义加载日志文件列表的函数
   const files = await window.api.logsList(); // 读取日志文件列表
   $('#logFiles').innerHTML = files.map((f) => '<option value="' + f + '">' + f + '</option>').join(''); // 填充下拉框
