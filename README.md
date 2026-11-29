@@ -495,7 +495,7 @@ dist\release\AIReverseProxy-v0.16-portable.zip
 
 解压到任意目录后，双击 `start-console.bat` 即可使用。所有启动脚本使用 `%~dp0` 相对路径，不依赖原项目位置。
 
-版本号位于控制台最下方正中间。当前版本为 `0.18`；每次修改代码后运行 `node tools/bump-version.cjs "修改说明"`，版本号自动加 `0.01`，并写入 `CHANGELOG.md`。
+版本号位于控制台最下方正中间，其左侧显示 GitHub 仓库链接。当前版本为 `0.32`；每次修改代码后运行 `node tools/bump-version.cjs "修改说明"`，版本号自动加 `0.01`，并写入 `CHANGELOG.md`。
 
 ---
 
