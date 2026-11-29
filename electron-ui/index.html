@@ -136,7 +136,7 @@ section { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; } /* 各�
 </section> <!-- 扫描面板结束 -->
 <section id="gatewayPanel"> <!-- 网关面板开始，默认显示 -->
 <div class="card edge-glow"> <!-- 网关操作卡片开始并启用边缘流光 -->
-<div class="row"><label>网关操作</label><button title="网关操作：启动网关" id="gwStart">启动网关</button><button title="网关操作：停止网关" id="gwStop">停止网关</button><button title="网关操作：查看状态" id="gwStatus">查看状态</button><button title="网关操作：模型列表" id="gwModels">模型列表</button><button title="网关操作：健康检查" id="gwHealth">健康检查</button></div> <!-- 网关操作按钮组 -->
+<div class="row"><label>网关操作</label><button title="网关操作：查看状态" id="gwStatus">查看状态</button><button title="网关操作：模型列表" id="gwModels">模型列表</button><button title="网关操作：健康检查" id="gwHealth">健康检查</button></div> <!-- 网关操作按钮组 -->
 <div class="row"><label>控制台入口</label><button title="控制台入口：打开控制台" id="gwControl">打开控制台</button><button title="控制台入口：打开引导页" id="gwGuide">打开引导页</button></div> <!-- 控制台网页入口 -->
 <div class="row"><label>当前站点</label><select title="当前站点" id="loginSite"></select><button title="切换为当前站点" id="siteSwitch">切换为当前站点</button><button title="当前站点：删除此站点" id="siteDelete">删除此站点</button></div> <!-- 站点选择与维护 -->
 <div class="row"><label>网站登录账号</label><input title="网站登录账号" id="loginProfile" type="text" value="default" placeholder="网站登录账号，默认 default"><button title="网站登录账号：登录" id="gwLogin">登录</button><button title="清除已保存的登录标记，强制重新扫码登录" id="gwRelogin">重新登录</button><span class="hint">不同账号的登录态互相隔离，登录失效时点“重新登录”</span></div> <!-- 网站登录账号输入、登录与重新登录按钮 -->
@@ -182,7 +182,7 @@ section { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; } /* 各�
 </section> <!-- 选择器维护面板结束 -->
 <section id="configPanel" class="hidden"> <!-- 配置面板开始 -->
 <div class="card"> <!-- 配置表单卡片开始 -->
-<div class="row"><label>监听地址 Host</label><input title="监听地址 Host" id="cfgHost" type="text" value="127.0.0.1:5688"></div> <!-- 配置监听地址 -->
+<div class="row"><label>监听地址 Host</label><input title="监听地址 Host" id="cfgHost" type="text" value="127.0.0.1:6788"></div> <!-- 配置监听地址 -->
 <div class="row"><label>日志级别</label><input title="日志级别" id="cfgLogLevel" type="text" placeholder="留空为 info"></div> <!-- 配置日志级别 -->
 <div class="row"><label>默认站点 Site</label><input title="默认站点 Site" id="cfgSite" type="text" value="deepseek"></div> <!-- 配置默认站点 -->
 <div class="row"><label>请求使用无头浏览器</label><input title="请求使用无头浏览器" id="cfgHeadless" type="checkbox" checked></div> <!-- 配置无头模式 -->
@@ -453,8 +453,6 @@ $('#scanAdd').onclick = async () => { // 注册添加扫描站点按钮
     await loadModels(); // 重新加载模型列表
   } // 成功处理结束
 }; // 添加站点按钮结束
-$('#gwStart').onclick = async () => { $('#gwResult').textContent = ''; await window.api.gatewayStart(); for (let i = 0; i < 30; i++) { const h = await window.api.request({ method: 'GET', path: '/health' }); if (h.status === 200) break; await new Promise((r) => setTimeout(r, 200)); } await loadModels(); }; // 启动网关后等待就绪并加载模型，不自动切换标签
-$('#gwStop').onclick = async () => { const r = await window.api.gatewayStop(); $('#gwResult').textContent = (r.message || '') + '\n'; }; // 停止网关显示简短状态而不显示原始 JSON
 function normalizeModels(models, site) { // 定义统一模型数据格式的函数
   const raw = Array.isArray(models) && models.length ? models : defaultModels(site || 'deepseek'); // 没有模型时按站点使用内置列表
   return raw.map((m) => typeof m === 'string' ? { id: m, name: m } : { id: m.id, name: m.name || m.id }).filter((m) => m.id); // 字符串转对象并补齐显示名称
@@ -492,7 +490,7 @@ async function ensureGateway() { // 定义网关启动状态检查函数
     const res = await window.api.request({ method: 'GET', path: '/health' }); // 请求健康检查接口
     if (res.status === 200) return true; // 网关已启动时返回成功
   } catch (e) { /* 请求异常时按未启动处理 */ } // 探测异常处理
-  $('#gwResult').textContent += '网关未启动，请先点击“启动网关”\n'; // 在网关日志区提示用户
+  $('#gwResult').textContent += '网关未启动，请先点击“登录”（会自动启动网关）\n'; // 在网关日志区提示用户，登录按钮自带启动网关
   return false; // 返回检查失败
 } // 网关检查函数结束
 $('#gwStatus').onclick = async () => { // 注册查看状态按钮
@@ -532,8 +530,11 @@ $('#gwPingModels').onclick = async () => { // 注册按模型 Ping 按钮
   $('#gwResult').textContent += text + '\n'; // 追加写入网关日志区，保留上面的提示
   openDetail($('#gwPingModels'), 'Ping 模型：' + model, text); // 原位放大显示详情
 }; // 按模型 Ping 按钮结束
-$('#gwControl').onclick = async () => { if (!await ensureGateway()) return; window.api.openExternal('http://127.0.0.1:5688/control'); }; // 打开控制台按钮
-$('#gwGuide').onclick = async () => { if (!await ensureGateway()) return; window.api.openExternal('http://127.0.0.1:5688/guide'); }; // 打开引导页按钮
+function baseUrl() { // 定义按配置拼接网关地址的函数，端口跟随监听地址输入框
+  return 'http://' + ($('#cfgHost').value.trim() || '127.0.0.1:6788'); // 读取表单里的监听地址并补上协议头
+} // 地址拼接函数结束
+$('#gwControl').onclick = async () => { if (!await ensureGateway()) return; window.api.openExternal(baseUrl() + '/control'); }; // 打开控制台按钮
+$('#gwGuide').onclick = async () => { if (!await ensureGateway()) return; window.api.openExternal(baseUrl() + '/guide'); }; // 打开引导页按钮
 function accountProfile(name) { // 定义把账号显示名转换成合法 profile 名的函数
   return String(name || '').trim().replace(/[^a-zA-Z0-9_-]/g, '-').toLowerCase().slice(0, 40); // 清理非法字符并限制长度
 } // 账号转换函数结束
@@ -593,7 +594,7 @@ $('#gwLogin').onclick = () => doLogin($('#gwLogin'), false); // 普通登录：�
 $('#gwRelogin').onclick = () => doLogin($('#gwRelogin'), true); // 重新登录：清掉本地标记后强制打开浏览器扫码
 async function loadConfig() { // 定义加载配置到表单的函数
   const cfg = await window.api.configGet(); // 读取配置
-  $('#cfgHost').value = cfg.Host || '127.0.0.1:5688'; // 填充监听地址
+  $('#cfgHost').value = cfg.Host || '127.0.0.1:6788'; // 填充监听地址
   $('#cfgLogLevel').value = cfg.LogLeastLevel || ''; // 填充日志级别
   $('#cfgSite').value = cfg.Site || 'deepseek'; // 填充默认站点
   setPingModels(defaultModels(cfg.Site || 'deepseek')); // 同步 Ping 模型列表为当前站点的模型
@@ -608,7 +609,7 @@ async function loadConfig() { // 定义加载配置到表单的函数
 } // 配置加载函数结束
 function collectConfig() { // 定义从表单收集配置对象的函数
   return { // 返回配置对象
-    Host: $('#cfgHost').value.trim() || '127.0.0.1:5688', // 监听地址
+    Host: $('#cfgHost').value.trim() || '127.0.0.1:6788', // 监听地址
     LogLeastLevel: $('#cfgLogLevel').value.trim(), // 日志级别
     Site: $('#cfgSite').value.trim() || 'deepseek', // 默认站点
     Headless: $('#cfgHeadless').checked, // 无头模式

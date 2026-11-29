@@ -1,23 +1,23 @@
-# AIReverseProxy 使用指南（v0.27）
+# AIReverseProxy 使用指南（v0.30）
 
-本文档覆盖网关的日常使用与 v0.24–v0.27 新增能力。架构与目录见 [README.md](../README.md)。
+本文档覆盖网关的日常使用与 v0.24–v0.30 新增能力。架构与目录见 [README.md](../README.md)。
 
 ## 1. 启动与登录
 
 1. 双击桌面 `AIReverseProxy 控制台.bat`，或运行 `electron-ui/start-ui.bat`。
-2. 网关控制页点 **启动网关**。
-3. 选择站点，点 **登录**，在弹出浏览器中扫码/验证码登录（登录态保存在本机 profile）。
+2. 网关控制页点 **登录**：登录会自动启动网关，退出软件时网关自动停止。
+3. 选择站点，在弹出浏览器中扫码/验证码登录（登录态保存在本机 profile）。
 4. 对话页输入消息，Enter 发送，Shift+Enter 换行；勾选 **流式输出** 可逐字显示回复。
 
 命令行启动：`dist/AIReverseProxy.exe run --no-open`。
 
 ## 2. 接入 OpenAI 客户端
 
-- baseURL：`http://127.0.0.1:5688/v1`
+- baseURL：`http://127.0.0.1:6788/v1`
 - apiKey：未设 `ApiKey` 时随便填；设了则必须填一致的值。
 
 ```bash
-curl http://127.0.0.1:5688/v1/chat/completions \
+curl http://127.0.0.1:6788/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer sk-local-xxx" \
   -d '{"model":"deepseek-chat","messages":[{"role":"user","content":"你好"}],"stream":true}'
@@ -62,7 +62,7 @@ curl http://127.0.0.1:5688/v1/chat/completions \
 ## 7. 配置热更新
 
 ```bash
-curl -X POST http://127.0.0.1:5688/config \
+curl -X POST http://127.0.0.1:6788/config \
   -H "Content-Type: application/json" \
   -d '{"TimeoutSecs":180,"CacheTtlSecs":60,"FallbackSites":["qwen"]}'
 ```

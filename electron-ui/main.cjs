@@ -35,11 +35,27 @@ function run(command, args, options, onLog) { // 定义运行子进程并收集�
     p.on('error', (err) => { if (onLog) onLog('进程启动失败：' + err.message + '\n'); resolve(-1); }); // 启动失败时返回错误码
   }); // Promise 结束
 } // 子进程通用函数结束
+const DEFAULT_HOST = '127.0.0.1:6788'; // 网关默认监听地址，配置缺失时回落到这里
+function gatewayAddr() { // 定义解析网关监听地址的函数，避免界面写死端口与配置不一致
+  try { // 尝试读取运行时配置
+    const cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8').replace(/^\uFEFF/, '{}')); // 读取并解析配置，兼容 BOM
+    if (cfg && typeof cfg.Host === 'string' && cfg.Host.trim()) return cfg.Host.trim(); // 配置里有 Host 时优先使用
+  } catch (e) { /* 配置缺失或损坏时回落默认值 */ } // 读取异常处理
+  return DEFAULT_HOST; // 回落默认地址
+} // 地址解析函数结束
+function splitAddr(addr) { // 定义拆分主机与端口的函数
+  const idx = addr.lastIndexOf(':'); // 找最后一个冒号，兼容 IPv6 简写
+  return idx < 0 ? { host: addr, port: 80 } : { host: addr.slice(0, idx), port: Number(addr.slice(idx + 1)) }; // 返回拆分后的主机与端口
+} // 拆分函数结束
+function controlUrl(pathname) { // 定义拼接网关页面地址的函数
+  return 'http://' + gatewayAddr() + (pathname || ''); // 拼接完整 URL，端口跟随配置
+} // 地址拼接函数结束
 function request(opt) { // 定义调用网关 HTTP 接口的函数
   return new Promise((resolve) => { // 创建 Promise
     const body = opt.body === undefined ? '' : (typeof opt.body === 'string' ? opt.body : JSON.stringify(opt.body)); // 序列化请求体
     const headers = body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {}; // 有请求体时构造 JSON 头
-    const req = http.request({ host: '127.0.0.1', port: 5688, path: opt.path, method: opt.method || 'GET', headers: headers }, (res) => { // 发起 HTTP 请求
+    const addr = splitAddr(gatewayAddr()); // 按配置解析网关主机与端口
+    const req = http.request({ host: addr.host, port: addr.port, path: opt.path, method: opt.method || 'GET', headers: headers }, (res) => { // 发起 HTTP 请求
       let text = ''; // 初始化响应文本缓冲
       res.on('data', (chunk) => { text += chunk; }); // 拼接响应内容
       res.on('end', () => resolve({ status: res.statusCode, text: text })); // 响应结束时返回结果
@@ -327,7 +343,7 @@ ipcMain.handle('gateway:start', async (event) => { // 注册启动网关的 IPC 
     gateway = null; // 子进程引用还在但端口不通，视为已死，继续走启动流程
   } // 复用判断结束
   if (await probeHealth(800)) { // 启动前先看看端口上是不是已经有别的网关实例
-    send(event.sender, 'gateway:log', '检测到已在运行的网关，直接复用（未重复启动）：http://127.0.0.1:5688/control\n'); // 告知用户复用而非重启
+    send(event.sender, 'gateway:log', '检测到已在运行的网关，直接复用（未重复启动）：' + controlUrl('/control') + '\n'); // 告知用户复用而非重启，地址跟随配置
     return { ok: true, message: '复用已运行的网关', reused: true }; // 直接返回成功，避免端口冲突
   } // 端口探测结束
   let stderrBuf = ''; // 收集网关错误输出用于失败提示
@@ -344,31 +360,25 @@ ipcMain.handle('gateway:start', async (event) => { // 注册启动网关的 IPC 
   send(event.sender, 'gateway:log', '正在启动网关...\n'); // 先告诉用户真的在启动
   startOnce(); // 第一次启动
   if (await probeHealth(8000)) { // 最多等 8 秒让端口就绪
-    send(event.sender, 'gateway:log', '网关已启动：http://127.0.0.1:5688/control\n'); // 确认就绪后再报成功
+    send(event.sender, 'gateway:log', '网关已启动：' + controlUrl('/control') + '\n'); // 确认就绪后再报成功，地址跟随配置
     return { ok: true, message: '网关已启动' }; // 返回成功
   } // 首次启动判断结束
   // 首次失败最常见的原因是上一次网关没退干净、端口仍被占用，先兜底清理再重试一次
   try { spawnSync('taskkill', ['/IM', 'AIReverseProxy.exe', '/T', '/F'], { windowsHide: true }); } catch (e) { /* 没有残留进程时忽略 */ } // 清理残留网关进程
   await new Promise((r) => setTimeout(r, 800)); // 等操作系统释放端口
   if (await probeHealth(500)) { // 清理后可能已有实例就绪
-    send(event.sender, 'gateway:log', '清理残留进程后网关已就绪：http://127.0.0.1:5688/control\n'); // 告知用户清理生效
+    send(event.sender, 'gateway:log', '清理残留进程后网关已就绪：' + controlUrl('/control') + '\n'); // 告知用户清理生效，地址跟随配置
     return { ok: true, message: '清理后网关已就绪' }; // 返回成功
   } // 清理后探测结束
   stderrBuf = ''; // 重置错误缓冲，只保留重试后的输出
   startOnce(); // 重试启动
   if (await probeHealth(8000)) { // 再给 8 秒
-    send(event.sender, 'gateway:log', '网关已启动（重试成功）：http://127.0.0.1:5688/control\n'); // 报告重试结果
+    send(event.sender, 'gateway:log', '网关已启动（重试成功）：' + controlUrl('/control') + '\n'); // 报告重试结果，地址跟随配置
     return { ok: true, message: '网关已启动' }; // 返回成功
   } // 重试判断结束
   send(event.sender, 'gateway:log', '网关启动失败' + tailGateway(stderrBuf) + '\n'); // 把真实错误抛给界面
   return { ok: false, message: '网关启动失败' + tailGateway(stderrBuf) }; // 返回失败，供界面中止后续流程
 }); // 网关启动处理器结束
-ipcMain.handle('gateway:stop', async () => { // 注册停止网关的 IPC 处理器
-  if (!gateway || !gateway.pid) return { ok: true, message: '网关未运行' }; // 没有运行时直接返回
-  spawn('taskkill', ['/PID', String(gateway.pid), '/T', '/F'], { windowsHide: true }); // 递归终止网关及其子进程
-  gateway = null; // 清空网关引用
-  return { ok: true }; // 返回停止成功状态
-}); // 网关停止处理器结束
 ipcMain.handle('gateway:request', async (event, opt) => { // 注册调用网关 HTTP 接口的 IPC 处理器
   return request(opt); // 复用通用 HTTP 请求函数
 }); // HTTP 请求处理器结束
@@ -394,7 +404,8 @@ ipcMain.handle('gateway:stream', async (event, body) => { // 注册流式对话�
         } catch (e) { /* 非 JSON 分片忽略 */ } // 解析失败忽略 // 容错
       } // 逐行结束
     }; // 解析函数结束
-    const req = http.request({ host: '127.0.0.1', port: 5688, path: '/v1/chat/completions', method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } }, (res) => { // 发起流式请求
+    const addr = splitAddr(gatewayAddr()); // 按配置解析网关主机与端口
+    const req = http.request({ host: addr.host, port: addr.port, path: '/v1/chat/completions', method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } }, (res) => { // 发起流式请求
       res.on('data', (chunk) => pump(chunk.toString('utf8'))); // 收到数据块时解析并推送内容增量 // 真流式
       res.on('end', () => { pump(String.fromCharCode(10)); resolve({ ok: true }); }); // 响应结束时冲刷缓冲并完成 // 收尾
     }); // 请求创建结束

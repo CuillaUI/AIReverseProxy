@@ -33,8 +33,8 @@
 ## 验证方式
 
 ```bash
-curl -sS http://127.0.0.1:5688/login?site=zchat&profile=default&wait=5
-curl -sS -X POST http://127.0.0.1:5688/v1/chat/completions \
+curl -sS http://127.0.0.1:6788/login?site=zchat&profile=default&wait=5
+curl -sS -X POST http://127.0.0.1:6788/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d "{\"model\":\"default\",\"messages\":[{\"role\":\"user\",\"content\":\"你好\"}]}"
 ```

@@ -2292,7 +2292,7 @@ handlers.streamAsk = async (params) => {
         login = await ensureLoggedIn(pageId);
       }
       if (login.needsLogin || !login.hasChatInput) {
-        emitEvent('stream-end', { streamId, ok: false, error: 'login required: 页面已关闭或未登录。请打开 http://127.0.0.1:5688/login 重新登录（手机验证码或微信扫码均可），登录后页面会保持常驻。' });
+        emitEvent('stream-end', { streamId, ok: false, error: 'login required: 页面已关闭或未登录。请打开 http://127.0.0.1:6788/login 重新登录（手机验证码或微信扫码均可），登录后页面会保持常驻。' });
         return;
       }
       /* 模型切换由校准回放（applyCalibration）负责——不调用 applyConfig

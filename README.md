@@ -2,7 +2,7 @@
 
 把网页版大模型包装成本地 **OpenAI 兼容 API** 的网关。
 
-不需要官方 API Key：项目通过 CDP 复用你在浏览器里的登录态，把 DeepSeek、通义千问、豆包、ChatGPT，以及扫描生成的第三方聊天站，统一暴露成 `http://127.0.0.1:5688/v1/chat/completions`。
+不需要官方 API Key：项目通过 CDP 复用你在浏览器里的登录态，把 DeepSeek、通义千问、豆包、ChatGPT，以及扫描生成的第三方聊天站，统一暴露成 `http://127.0.0.1:6788/v1/chat/completions`。
 
 > 适合个人实验、本地工具接入和没有 API Key 的场景。网页 DOM 改版会导致驱动失效，这是该方案的固有代价。
 
@@ -14,7 +14,7 @@
 OpenAI 客户端（opencode / curl / 本项目的 GUI）
         │  HTTP + OpenAI 协议
         ▼
-AIReverseProxy.exe（Rust + axum）      默认 127.0.0.1:5688
+AIReverseProxy.exe（Rust + axum）      默认 127.0.0.1:6788
         │  stdin/stdout，行 JSON-RPC
         ▼
 cjs/<site>-driver.cjs（Node，无第三方依赖）
@@ -87,7 +87,7 @@ Edge / Chrome ──DOM──▶ 各个网页版聊天站
 Windows 桌面已创建启动文件：
 
 ```text
-C:\Users\zuime\Desktop\AIReverseProxy 控制台.bat
+%USERPROFILE%\Desktop\AIReverseProxy 控制台.bat
 ```
 
 双击即可打开控制台。
@@ -100,8 +100,8 @@ electron-ui\start-ui.bat
 
 打开后常用流程：
 
-1. 在 **网关控制** 页点 **启动网关**
-2. 选择站点，点 **登录**，在弹出的浏览器中用手机验证码或微信扫码登录（登录状态会自动保存在本机 profile）
+1. 选择站点，点 **登录**：登录会同时启动网关（退出软件时网关自动停止）
+2. 在弹出的浏览器中用手机验证码或微信扫码登录（登录状态会自动保存在本机 profile）
 3. 登录成功后停留在当前页面，不会自动跳转，登录状态会被保存供下次复用
 4. 下次点 **登录** 时若无已保存状态，会等待你在弹出窗口中登录；若已有状态，会直接刷新模型
 5. 手动点 **对话** 标签后输入消息，Enter 发送，Shift+Enter 换行
@@ -118,14 +118,14 @@ AIReverseProxy.exe run --no-open
 首次登录：
 
 ```powershell
-curl.exe "http://127.0.0.1:5688/login?site=deepseek&profile=default&wait=300"
+curl.exe "http://127.0.0.1:6788/login?site=deepseek&profile=default&wait=300"
 ```
 
 验证：
 
 ```powershell
-curl.exe http://127.0.0.1:5688/v1/models
-curl.exe http://127.0.0.1:5688/status
+curl.exe http://127.0.0.1:6788/v1/models
+curl.exe http://127.0.0.1:6788/status
 ```
 
 ---
@@ -167,7 +167,7 @@ Handoff.md                    项目交接文档
 
 | 标签页 | 功能 |
 |---|---|
-| 网关控制 | 启动/停止网关、状态、模型、Ping、登录、切换/删除站点；登录状态按站点和账号保存 |
+| 网关控制 | 状态、模型、Ping、登录、切换/删除站点；登录时自动启动网关、退出软件自动停止网关；登录状态按站点和账号保存 |
 | 对话 | 左右两栏聊天；进入对话页自动收起左侧导航，可用“收起/展开”键切换；会话列表按站点分组并可折叠，右键会话可删除；支持模型选择、流式开关、Enter 发送 |
 | 选择器维护 | 手工覆盖站点选择器、模型列表，测试选择器匹配情况 |
 | 站点扫描 | 网络搜索、预设关键词、扫描站点、校准并自验证、添加为当前站点 |
@@ -209,7 +209,7 @@ Handoff.md                    项目交接文档
 2. 填写输入框、发送按钮、用户消息、助手消息、回复正文等选择器
 3. 可选填写模型列表，每行 `模型id|显示名称`
 4. 点 **保存覆盖**，写入 `config\site-overrides.json` 和 `dist\config\site-overrides.json`
-5. 启动网关并登录该站点后，点 **测试选择器** 查看每个选择器的匹配数量与可见数量
+5. 登录该站点（登录会自动启动网关）后，点 **测试选择器** 查看每个选择器的匹配数量与可见数量
 6. 重启网关或重新切换站点，让驱动加载新覆盖
 
 覆盖优先级高于自动生成配置，重新扫描不会覆盖用户手工维护的选择器。
@@ -267,7 +267,7 @@ AIReverseProxy.exe [COMMAND]
 
 | 字段 | 默认值 | 说明 |
 |---|---|---|
-| `Host` | `127.0.0.1:5688` | 监听地址 |
+| `Host` | `127.0.0.1:6788` | 监听地址 |
 | `LogLeastLevel` | `""` | 日志级别，空为 info |
 | `Site` | `deepseek` | 当前站点标识 |
 | `Headless` | `true` | 请求用无头浏览器，登录始终有头 |
@@ -330,7 +330,7 @@ AIReverseProxy.exe [COMMAND]
 ### 对话示例
 
 ```powershell
-curl.exe -s http://127.0.0.1:5688/v1/chat/completions `
+curl.exe -s http://127.0.0.1:6788/v1/chat/completions `
   -H "Content-Type: application/json" `
   -d "{\"model\":\"deepseek-chat\",\"messages\":[{\"role\":\"user\",\"content\":\"只回答两个字：你好\"}]}"
 ```
@@ -345,7 +345,7 @@ curl.exe -s http://127.0.0.1:5688/v1/chat/completions `
 - `driver`：自定义驱动脚本路径
 
 ```powershell
-curl.exe "http://127.0.0.1:5688/login?site=qwen&profile=default&wait=300"
+curl.exe "http://127.0.0.1:6788/login?site=qwen&profile=default&wait=300"
 ```
 
 ### 删除会话
@@ -364,7 +364,7 @@ curl.exe "http://127.0.0.1:5688/login?site=qwen&profile=default&wait=300"
 ### `/selectors/test`
 
 ```powershell
-curl.exe -sS -X POST http://127.0.0.1:5688/selectors/test `
+curl.exe -sS -X POST http://127.0.0.1:6788/selectors/test `
   -H "Content-Type: application/json" `
   -d "{\"site\":\"zchat\",\"selectors\":{\"input\":\"#chat-input\",\"send\":\"#send-message-button\"}}"
 ```
@@ -374,12 +374,12 @@ curl.exe -sS -X POST http://127.0.0.1:5688/selectors/test `
 也可以直接执行只读表达式，用来查看真实 DOM 结构：
 
 ```powershell
-curl.exe -sS -X POST http://127.0.0.1:5688/selectors/test `
+curl.exe -sS -X POST http://127.0.0.1:6788/selectors/test `
   -H "Content-Type: application/json" `
   -d "{\"site\":\"zchat\",\"expression\":\"document.body.innerText.slice(-500)\"}"
 ```
 
-需要先启动网关并登录对应站点。详细排障步骤见 `docs/sites/README.md`。
+需要先登录对应站点（登录会自动启动网关）。详细排障步骤见 `docs/sites/README.md`。
 
 ### 多站点故障转移
 
@@ -432,7 +432,7 @@ curl.exe -sS -X POST http://127.0.0.1:5688/selectors/test `
 ### 配置热更新
 
 ```powershell
-curl.exe -sS -X POST http://127.0.0.1:5688/config -H "Content-Type: application/json" -d "{\"TimeoutSecs\":180,\"CacheTtlSecs\":60}"
+curl.exe -sS -X POST http://127.0.0.1:6788/config -H "Content-Type: application/json" -d "{\"TimeoutSecs\":180,\"CacheTtlSecs\":60}"
 ```
 
 即时生效字段见第 8 节；`Host/MaxConcurrent/ChromePath/Proxy/Site` 需重启。`GET /config` 查看当前配置（ApiKey 脱敏）。
@@ -519,7 +519,7 @@ dist\release\AIReverseProxy-v0.16-portable.zip
       "name": "AIReverseProxy (本地网页网关)",
       "npm": "@ai-sdk/openai-compatible",
       "options": {
-        "baseURL": "http://127.0.0.1:5688/v1",
+        "baseURL": "http://127.0.0.1:6788/v1",
         "apiKey": "sk-local-placeholder"
       },
       "models": {

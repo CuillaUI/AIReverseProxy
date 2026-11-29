@@ -54,7 +54,7 @@ pub struct Config { // 配置结构体定义
 impl Default for Config { // 实现默认值 // 提供兜底配置
     fn default() -> Self { // 默认构造 // 返回默认配置
         Config { // 构造配置 // 逐字段赋默认
-            Host: "127.0.0.1:5688".into(), // 默认监听本机 5688 // 安全默认
+            Host: "127.0.0.1:6788".into(), // 默认监听本机 6788 // 安全默认
             LogLeastLevel: "".into(), // 默认日志级别空 // 用 info
             Site: "".into(), // 默认站点空 // 回落 deepseek
             Headless: true, // 默认无头 // 后台运行

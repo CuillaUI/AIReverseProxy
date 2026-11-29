@@ -8,8 +8,7 @@ contextBridge.exposeInMainWorld('api', { // 向渲染进程暴露受控 API 对�
   scan: (params) => ipcRenderer.invoke('scan:start', params), // 启动站点扫描并返回结果
   onScanLog: (cb) => ipcRenderer.on('scan:log', (event, text) => cb(text)), // 订阅扫描日志事件
   onScanDone: (cb) => ipcRenderer.on('scan:done', (event, text) => cb(text)), // 订阅扫描完成事件
-  gatewayStart: () => ipcRenderer.invoke('gateway:start'), // 启动本地网关
-  gatewayStop: () => ipcRenderer.invoke('gateway:stop'), // 停止本地网关
+  gatewayStart: () => ipcRenderer.invoke('gateway:start'), // 启动本地网关（登录时自动调用，退出软件时自动停止）
   request: (opt) => ipcRenderer.invoke('gateway:request', opt), // 调用网关普通 HTTP 接口
   gatewayStream: (body) => ipcRenderer.invoke('gateway:stream', body), // 调用网关流式对话接口
   onGatewayLog: (cb) => ipcRenderer.on('gateway:log', (event, text) => cb(text)), // 订阅网关进程日志
