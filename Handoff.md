@@ -1,7 +1,7 @@
 # AIReverseProxy 项目交接文档
 
 生成时间：2026-11-27 11:05（GMT+8）
-最后更新：2026-12-06 07:35（GMT+8）
+最后更新：2026-12-06 07:38（GMT+8）
 
 ## 0++++++++. 公开仓库发布：介绍重写 + 凭据脱敏（2026-12-06 07:35）
 
@@ -15,9 +15,9 @@
 - 测试脚本脱敏：`freellmiproxy/test-retry.py`、`test-usable.py` 与 `omnirouteproxy/test-aihorde.py`、`test-other-pools.py`、`test-sample.py`、`test-usable.py` 的硬编码 `KEY` 改为 `GATEWAY_KEY` 环境变量优先、本机 `config.json` 的 `local_secret` 兜底、缺失时留空；`python -m py_compile` 六个脚本通过。
 - 文档去本机化：公开文档里的本机用户目录写法统一改为系统用户目录环境变量，历史报错日志与配置说明同步脱敏。
 - 校验：`node --check electron-ui/preload.cjs`、`node --check electron-ui/main.cjs`、提取 `index.html` 内联脚本后 `node --check` 全部通过；待推送集合 827 个文件复扫确认 6 个真实密钥与本机用户名路径零残留；`git add -A -n` 中 `.bak` / 真实 `config.json` / `accounts.json` / `keys.json` / `catalog.cache.json` / `data/` / `logs/` / `dist/` 均为 0 命中。
-- 版本：主版本 `0.82 → 0.84`（准备阶段 0.83，复审修复后 0.84）（`config/version.json`）；被改动测试脚本所属模块 `freellmiproxy 0.01 → 0.02`、`omnirouteproxy 0.01 → 0.02`。
+- 版本：主版本 `0.82 → 0.85`（准备阶段 0.83、复审修复 0.84、发布结果回填 0.85）（`config/version.json`）；被改动测试脚本所属模块 `freellmiproxy 0.01 → 0.02`、`omnirouteproxy 0.01 → 0.02`。
 - 独立复审：子代理只读复审 7 项，发现 P0 两处（文档回写本机用户名、Strata/Maya 静态密钥未清）与 P1 两处（历史文档密钥前缀片段、天翼模板业务统计值）。已逐项修复：本机用户名与 `sk-` 前缀片段全量脱敏，`relayConn` 增加本地模型双网关注入，四个模块文档改写，`tianyi/config.example.json` 业务统计值归零；复扫 827 个待推送文件确认全部目标字符串零残留，内联脚本与 main/preload 语法复验通过。
-- 待办：提交全部改动并推送 `origin/master`；随后用 GitHub API 更新仓库 description 与 topics，验证远端 README/介绍与本地一致。
+- 完成（2026-12-06 07:38）：单一提交 `5b51bcb` 推送 `origin/master`，`git ls-remote` 与本地 HEAD 均为 `5b51bcbf8d7f8c3b07dbb8d412167bbe8d88d5e8`；GitHub 仓库 description 更新为「把网页版大模型与多个本机/第三方模型网关统一包装成 OpenAI 兼容 API 的本地网关；Rust + axum + CDP 驱动 + Electron 控制台，带站点扫描、真流式、故障转移、限流鉴权与七个桥接板块，默认 127.0.0.1:6788。」，homepage 设为 `https://github.com/CuillaUI/AIReverseProxy#readme`，topics 由 13 个扩到 20 个（bridge / local-llm / model-router / multi-provider / openai-compatible / proxy / sse）；远端 `README.md` blob sha 与本地 `git hash-object README.md` 一致（回读 GitHub contents API 对比），`description_matches=true`、`default_branch=master`，回读验证全部通过。topics 端点首次提交 21 个标签被 422 拒绝，收敛到上限 20 个后成功。
 ## 0+++++++. 本地模型模块 + 转发聚合修复（2026-12-05 19:55）
 
 - 对话下拉框不显示「模型转发」三网关模型：bridge:models 从未查询它们 → main.cjs 按 RELAY_MODULES 逐网关拉目录（relayFetchModels + 白名单过滤），index.html 加转发分组，bridgeTarget 加 FREellm_/R9_/OMNI_ 前缀路由。实测 FreeLLM 13 / 9Router 6 / OmniRoute 6 入下拉框。

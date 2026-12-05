@@ -4,7 +4,7 @@
 
 不需要官方 API Key：网关通过 CDP 复用你在浏览器里的登录态，把 DeepSeek、通义千问、豆包、ChatGPT、腾讯 AI Studio、Kimi、Z.ai 以及扫描生成的第三方聊天站，统一暴露成 `http://127.0.0.1:6788/v1/chat/completions`。
 
-**当前版本 `0.84`** · Rust + axum · Node CDP 驱动 · Electron 控制台 · MIT · [CuillaUI/AIReverseProxy](https://github.com/CuillaUI/AIReverseProxy)
+**当前版本 `0.85`** · Rust + axum · Node CDP 驱动 · Electron 控制台 · MIT · [CuillaUI/AIReverseProxy](https://github.com/CuillaUI/AIReverseProxy)
 
 > 网页 DOM 改版会导致驱动失效，这是复用登录态方案的固有代价；项目提供选择器热加载、自适应修复与站点扫描来把维护成本压到最低。
 

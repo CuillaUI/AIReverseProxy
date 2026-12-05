@@ -1,6 +1,11 @@
 # 更新日志
 
 2026-12-06 07:35（北京时间）重写 README 项目介绍、公开仓库凭据脱敏、补齐配置模板与动态连接信息，版本 0.82→0.84
+2026-12-06 07:38（北京时间）推送 v0.85 到 GitHub，更新仓库介绍/主页/20 个主题，远端 README 与 HEAD 校验一致
+
+## 0.85
+
+- 2026-12-06 07:38：发布闭环——提交 `5b51bcb` 推送 `origin/master`（远端 HEAD 一致）；GitHub 仓库 description 改为「网页版大模型 + 多个本机/第三方模型网关统一 OpenAI 兼容 API」，homepage 指向 README，topics 由 13 个扩到 20 个；远端 README blob sha 与本地 `git hash-object README.md` 一致；回填 Handoff/CHANGELOG 发布结果，主版本 0.84→0.85。期间 topics 端点因一次提交 21 个标签超出上限返回 422，收敛到 20 个后成功。
 
 ## 0.84
 

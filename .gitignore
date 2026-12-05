@@ -61,3 +61,6 @@ node_modules/
 /workbuddy/logs/
 # Loomy / 天翼桥接的本机配置文件：含 local_secret、账号与上游地址，绝不入库；仓库改提供 config.example.json 脱敏模板
 # 注：上面第 30/36 行已分别忽略 loomy/config.json 与 tianyi/config.json，此处仅作归类说明
+
+# 本地 Agent 学习/错误记录：仅本机留档，不进入公开仓库
+.learnings/
