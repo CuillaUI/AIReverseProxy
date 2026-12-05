@@ -362,9 +362,18 @@ async function launchBrowser(profile) {
           if (fs.existsSync(fp)) fs.unlinkSync(fp);
         } catch (e) { /* ignore */ }
       }
+      // 启动前清掉上次运行留下的可再生遥测与着色器缓存，控制项目体积；
+      // 只删缓存类条目，绝不碰 Cookie、Local Storage、IndexedDB 等登录态
+      for (const f of ['BrowserMetrics-spare.pma', 'BrowserMetrics', 'Crashpad', 'ShaderCache', 'GrShaderCache', 'GPUPersistentCache']) {
+        try { fs.rmSync(path.join(dir, f), { force: true, recursive: true }); } catch (e) { /* ignore */ }
+      }
       const args = [
         chrome,
         '--user-data-dir=' + dir,
+        // 磁盘缓存外置到系统临时区，项目目录只保留登录态，防止运行一次就把项目撑大
+        '--disk-cache-dir=' + require('os').tmpdir() + '\\AIReverseProxy-cache\\deepseek-' + String(profile && profile.name || 'default'),
+        '--disk-cache-size=10485760',
+        '--media-cache-size=10485760',
         '--remote-debugging-port=0',
         '--no-first-run',
         '--no-default-browser-check',

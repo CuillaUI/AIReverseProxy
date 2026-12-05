@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu, Tray } = require('electron'); // 引入 Electron 主进程模块，用于窗口、进程通信、外部链接、文件对话框、菜单和托盘控制
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, Tray, clipboard } = require('electron'); // 引入 Electron 主进程模块，用于窗口、进程通信、外部链接、文件对话框、菜单、托盘控制和系统剪贴板
 const { spawn, spawnSync } = require('child_process'); // 引入子进程模块，用于启动扫描脚本、网关、编译命令，并同步终止退出时的子进程
 const http = require('http'); // 引入 HTTP 模块，用于调用网关的本地接口
 const { searchWeb } = require('./web-search.cjs'); // 引入网络搜索模块，供扫描页搜索候选网址
@@ -18,11 +18,31 @@ const LOGIN_STATE = path.join(DIST, 'data', 'login-state.json'); // 拼接登录
 const OVERRIDE_SRC = path.join(ROOT, 'config', 'site-overrides.json'); // 拼接源码目录的站点覆盖配置路径
 const OVERRIDE_DIST = path.join(DIST, 'config', 'site-overrides.json'); // 拼接发布目录的站点覆盖配置路径
 const RELEASE = path.join(DIST, 'release'); // 拼接 release 打包输出目录路径
+const LOOMY_DIR = path.join(ROOT, 'loomy'); // 拼接 Loomy 桥接子目录路径，Python 网关位于此处
+const LOOMY_CONFIG = path.join(LOOMY_DIR, 'config.json'); // 拼接 Loomy 网关配置文件路径
+const LOOMY_LOGS = path.join(LOOMY_DIR, 'logs'); // 拼接 Loomy 脱敏审计日志目录路径
+const LOOMY_PYTHON = process.env.LOOMYBRIDGE_PYTHON || 'python'; // Loomy 网关使用的 Python 解释器，可用环境变量覆盖
+const LOOMY_SECRET_KEYS = ['token', 'session', 'body', 'content', 'messages', 'apikey']; // 审计日志二次过滤的敏感字段列表，防止界面回显秘密
+const TIANYI_DIR = path.join(ROOT, 'tianyi'); // 拼接天翼 token 池桥接子目录路径，Python 网关位于此处
+const TIANYI_CONFIG = path.join(TIANYI_DIR, 'config.json'); // 拼接天翼网关配置文件路径
+const TIANYI_LOGS = path.join(TIANYI_DIR, 'logs'); // 拼接天翼脱敏审计日志目录路径
+const TIANYI_PYTHON = process.env.TIANYIBRIDGE_PYTHON || 'python'; // 天翼网关使用的 Python 解释器，可用环境变量覆盖
+const TIANYI_SECRET_KEYS = LOOMY_SECRET_KEYS.concat(['secret', 'api_key']); // 天翼审计日志二次过滤字段，额外挡住 sk- 密钥与别名
+const WB2API_DIR = path.join(ROOT, 'workbuddy'); // 拼接 WorkBuddy 池桥接子目录路径，Go 网关与注册脚本位于此处
+const WB2API_CONFIG = path.join(WB2API_DIR, 'config.json'); // 拼接 WorkBuddy 网关配置文件路径
+const WB2API_LOGS = path.join(WB2API_DIR, 'data', 'panel-logs'); // 拼接 WorkBuddy 面板运行日志目录（面板接口不可用时的兜底读取路径）
+const WB2API_EXE = path.join(WB2API_DIR, 'workbuddy.exe'); // 拼接 Go 网关可执行文件路径
 let gateway = null; // 保存当前运行的网关子进程
+let loomyChild = null; // 保存当前运行的 Loomy 桥接子进程
+let tianyiChild = null; // 保存当前运行的天翼 token 池桥接子进程
+let wb2apiChild = null; // 保存当前运行的 WorkBuddy 池 Go 网关子进程
+// 三个模型转发网关桥接的子进程引用：各自独立，与现有四个桥接同级管理
+const relayChildren = { freellmiproxy: null, '9routerproxy': null, omnirouteproxy: null }; // 按模块名保存子进程，便于统一启停与退出清理（数字开头的键必须加引号）
 let scanner = null; // 保存当前运行的扫描子进程
 let tray = null; // 保存系统托盘图标实例
 let mainWindow = null; // 保存控制台主窗口实例
 let isQuitting = false; // 标记程序是否正在真正退出
+let spawnedAnyChild = false; // 标记本实例是否启动过任何子进程，决定退出时是否需要按进程名兜底清理，避免误杀其它实例的网关
 function send(sender, channel, text) { // 定义向渲染进程推送文本日志的函数
   if (sender && !sender.isDestroyed()) sender.send(channel, String(text)); // 接收端仍存在时发送消息
 } // 日志推送函数结束
@@ -147,8 +167,16 @@ function hideWindow() { // 定义隐藏窗口到托盘的函数
 function stopAllChildren() { // 定义退出时终止所有子进程的函数
   if (scanner && scanner.pid) { try { spawnSync('taskkill', ['/PID', String(scanner.pid), '/T', '/F'], { windowsHide: true }); } catch (e) {} } // 递归终止扫描进程及其子进程
   if (gateway && gateway.pid) { try { spawnSync('taskkill', ['/PID', String(gateway.pid), '/T', '/F'], { windowsHide: true }); } catch (e) {} } // 递归终止网关进程及其浏览器子进程
-  try { spawnSync('taskkill', ['/IM', 'AIReverseProxy.exe', '/T', '/F'], { windowsHide: true }); } catch (e) {} // 兜底终止所有残留网关实例
+  if (loomyChild && loomyChild.pid) { try { spawnSync('taskkill', ['/PID', String(loomyChild.pid), '/T', '/F'], { windowsHide: true }); } catch (e) {} } // 递归终止 Loomy 桥接 Python 进程
+  if (tianyiChild && tianyiChild.pid) { try { spawnSync('taskkill', ['/PID', String(tianyiChild.pid), '/T', '/F'], { windowsHide: true }); } catch (e) {} } // 递归终止天翼 token 池 Python 进程
+  if (wb2apiChild && wb2apiChild.pid) { try { spawnSync('taskkill', ['/PID', String(wb2apiChild.pid), '/T', '/F'], { windowsHide: true }); } catch (e) {} } // 递归终止 WorkBuddy 池 Go 网关及其子进程
+  for (const key of Object.keys(relayChildren)) { for (const child of (relayChildren[key] || [])) { if (child && child.pid) { try { spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }); } catch (e) {} } } } // 递归终止各模型转发网关及其 npm/node 子进程（子进程按数组持有，多网关逐个终止）
+  if (spawnedAnyChild) { try { spawnSync('taskkill', ['/IM', 'AIReverseProxy.exe', '/T', '/F'], { windowsHide: true }); } catch (e) {} } // 兜底终止本实例残留的网关实例；未启动过子进程的实例（如单实例锁失败退出的第二个实例）跳过，避免误杀其它实例正在运行的网关
   gateway = null; // 清空网关引用
+  loomyChild = null; // 清空 Loomy 桥接引用
+  tianyiChild = null; // 清空天翼 token 池引用
+  wb2apiChild = null; // 清空 WorkBuddy 池引用
+  for (const key of Object.keys(relayChildren)) relayChildren[key] = null; // 清空三个模型转发网关的子进程引用
   scanner = null; // 清空扫描引用
 } // 子进程清理函数结束
 function quitAll() { // 定义真正退出应用的函数
@@ -183,6 +211,13 @@ function createWindow() { // 定义创建主窗口的函数
   win.on('close', (event) => { if (!isQuitting) { event.preventDefault(); hideWindow(); } }); // 点击关闭时只隐藏到托盘
   win.on('closed', () => { mainWindow = null; }); // 真正关闭时清空窗口引用
 } // 窗口创建函数结束
+const gotInstanceLock = app.requestSingleInstanceLock(); // 请求单实例锁，已有实例运行时第二个实例会拿不到
+if (!gotInstanceLock) { // 拿不到锁说明控制台已在运行
+  dialog.showErrorBox('AIReverseProxy 控制台', '控制台已在运行，本实例自动退出。\n若窗口未显示：请到任务栏托盘双击图标恢复。'); // 原生提示框告知用户已启动
+  app.quit(); // 第二个实例直接退出，不创建任何窗口
+} else { // 拿到锁说明是第一个实例
+  app.on('second-instance', () => { showWindow(); }); // 已有实例收到再次启动通知时恢复窗口并聚焦到前台
+} // 单实例锁判断结束
 app.whenReady().then(() => { Menu.setApplicationMenu(null); createTray(); createWindow(); }); // Electron 就绪后禁用原生菜单栏、创建托盘并创建窗口
 app.on('window-all-closed', () => { if (process.platform !== 'darwin' && !isQuitting) hideWindow(); }); // Windows 窗口关闭时保持托盘驻留
 app.on('activate', () => { if (!isQuitting && BrowserWindow.getAllWindows().length === 0) showWindow(); }); // macOS 激活应用时恢复窗口
@@ -315,6 +350,7 @@ ipcMain.handle('scan:start', async (event, params) => { // 注册启动站点扫
   if (params.profile) args.push('--profile', params.profile); // 指定账号时复用已登录 profile
   if (!params.probe) args.push('--no-probe'); // 未勾选校准时显式跳过，默认由扫描脚本执行校准与自验证
   scanner = spawn('node', args, { cwd: ROOT, windowsHide: true }); // 启动扫描脚本子进程
+spawnedAnyChild = true; // 标记本实例启动过子进程，供退出兜底判断
   send(event.sender, 'scan:log', '扫描已启动，请在弹出的浏览器中完成登录\n'); // 推送启动提示
   scanner.stdout.on('data', (buf) => send(event.sender, 'scan:log', buf.toString('utf8'))); // 转发标准输出
   scanner.stderr.on('data', (buf) => send(event.sender, 'scan:log', buf.toString('utf8'))); // 转发错误输出
@@ -349,6 +385,7 @@ ipcMain.handle('gateway:start', async (event) => { // 注册启动网关的 IPC 
   let stderrBuf = ''; // 收集网关错误输出用于失败提示
   const startOnce = () => { // 定义一次启动尝试
     gateway = spawn(EXE, ['run', '--no-open'], { cwd: DIST, windowsHide: true }); // 后台启动网关，禁止自动弹出控制页
+spawnedAnyChild = true; // 标记本实例启动过子进程，供退出兜底判断
     gateway.stdout.on('data', (buf) => send(event.sender, 'gateway:log', buf.toString('utf8'))); // 转发网关标准输出
     gateway.stderr.on('data', (buf) => { stderrBuf += buf.toString('utf8'); send(event.sender, 'gateway:log', buf.toString('utf8')); }); // 转发并缓存错误输出
     gateway.on('error', (err) => { stderrBuf += String(err && err.message || err); }); // 记录启动异常
@@ -533,6 +570,7 @@ async function activateSite(event, site, label) { // 定义激活站点的通用
     await new Promise((r) => setTimeout(r, 200)); // 仍在响应时继续等待
   } // 端口等待结束
   gateway = spawn(EXE, ['run', '--no-open'], { cwd: DIST, windowsHide: true }); // 后台启动网关，禁止弹出控制页
+spawnedAnyChild = true; // 标记本实例启动过子进程，供退出兜底判断
   send(event.sender, 'gateway:log', label + site + '，正在重启网关...\n'); // 推送激活日志
   gateway.stdout.on('data', (buf) => send(event.sender, 'gateway:log', buf.toString('utf8'))); // 转发新网关标准输出
   gateway.stderr.on('data', (buf) => send(event.sender, 'gateway:log', buf.toString('utf8'))); // 转发新网关错误输出
@@ -816,3 +854,1187 @@ ipcMain.handle('open:external', async (event, url) => { // 注册打开外部链
   await shell.openExternal(url); // 使用系统默认浏览器打开链接
   return { ok: true }; // 返回打开成功状态
 }); // 外部链接处理器结束
+
+// ==================== Loomy 桥接（合并自 loomy-bridge 0.09）====================
+// 设计约定：所有通道使用 loomy: 前缀避免与既有 gateway:* 冲突；
+// 只读与管理分别走白名单，渲染层无法触碰任意路径，也无法直接发起消耗积分的对话请求。
+
+function loomyReadConfig() { // 读取 Loomy 网关配置，区分“文件不存在”与“文件损坏”两种空态
+  if (!fs.existsSync(LOOMY_CONFIG)) return {}; // 文件不存在属新环境，返回空对象是合理状态
+  try { // 尝试读取解析
+    return JSON.parse(fs.readFileSync(LOOMY_CONFIG, 'utf8').replace(/^\uFEFF/, '')); // 解析 JSON 并兼容 BOM
+  } catch (e) { return { __corrupt: true }; } // 解析失败返回损坏标记，禁止界面把损坏配置当空配置静默覆盖
+} // Loomy 配置读取结束
+
+function loomyWriteConfig(cfg) { // 写入 Loomy 配置，写前先镜像备份到全局备份目录
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14); // 生成时间戳用于备份命名
+  const backupRoot = process.env.LOOMYBRIDGE_BACKUP_DIR || 'D:\\Programs\\_backup'; // 备份根目录，可用环境变量覆盖
+  try { // 备份失败不应阻断保存
+    fs.mkdirSync(backupRoot, { recursive: true }); // 确保备份目录存在
+    if (fs.existsSync(LOOMY_CONFIG)) fs.copyFileSync(LOOMY_CONFIG, path.join(backupRoot, 'loomy-config-' + stamp + '.json.bak')); // 现有配置先做镜像备份
+  } catch (e) { /* 备份目录不可写时忽略，仍继续保存 */ } // 备份异常处理
+  fs.writeFileSync(LOOMY_CONFIG, JSON.stringify(cfg, null, 2) + '\n'); // 写入格式化后的新配置
+} // Loomy 配置写入结束
+
+function loomyAddr() { // 解析 Loomy 网关监听地址，配置缺失时回落默认端口
+  const cfg = loomyReadConfig(); // 读取配置
+  const port = Number(cfg.listen_port) || 19876; // 端口缺失时回落 19876（17890 已被本机加速器独占）
+  return { host: '127.0.0.1', port: port, secret: String(cfg.local_secret || '') }; // 强制回环地址并带上本地密钥
+} // 地址解析结束
+
+function loomyCall(route, method, body, timeoutMs) { // 调用本机 Loomy 网关接口，返回 Promise
+  return new Promise((resolve) => { // 创建异步 Promise
+    const addr = loomyAddr(); // 取得监听地址与密钥
+    const payload = body === undefined ? null : Buffer.from(JSON.stringify(body)); // 序列化请求体
+    const headers = { 'Authorization': 'Bearer ' + addr.secret, 'Content-Type': 'application/json' }; // 构造带本地密钥的请求头
+    if (payload) headers['Content-Length'] = payload.length; // 有请求体时设置长度
+    const req = http.request({ host: addr.host, port: addr.port, path: route, method: method || 'GET', headers: headers }, (res) => { // 发起 HTTP 请求
+      let text = ''; // 初始化响应缓冲
+      res.on('data', (chunk) => { text += chunk; }); // 拼接响应内容
+      res.on('end', () => { // 响应结束
+        let data = null; // 解析结果占位
+        try { data = JSON.parse(text); } catch (e) { data = { raw: text.slice(0, 2000) }; } // 解析 JSON，失败时保留原文片段
+        resolve({ status: res.statusCode, data: data, text: text }); // 返回状态码与解析结果
+      }); // 响应结束处理
+    }); // 请求创建结束
+    req.on('error', (err) => resolve({ status: 0, data: { error: err.message }, text: '请求失败：' + err.message })); // 网络错误时返回错误信息
+    req.setTimeout(Number(timeoutMs) || 30000, () => req.destroy(new Error('Loomy 网关请求超时'))); // 设置超时避免界面无限等待
+    if (payload) req.write(payload); // 写入请求体
+    req.end(); // 结束请求
+  }); // Promise 结束
+} // Loomy HTTP 调用结束
+
+function loomySessionState() { // 检查 Loomy 桌面端登录态文件是否存在且可读
+  const os = require('os'); // 导入系统模块以获取可靠用户名
+  const username = os.userInfo().username; // 取得当前 Windows 用户名
+  const digest = crypto.createHash('sha256').update(username).digest('hex').slice(0, 12); // 按客户端算法取用户名哈希前 12 位
+  const file = path.join(process.env.PUBLIC || 'C:\\Users\\Public', 'Loomy', digest, 'userData', 'auth-session.json'); // 拼接登录态绝对路径
+  try { // 尝试读取
+    const data = JSON.parse(fs.readFileSync(file, 'utf8')); // 解析登录态 JSON
+    return { ok: !!data.session, path: file, account: String(data.phone || data.userid || '') }; // session 非空即已登录，账号标识取客户端已脱敏的手机号
+  } catch (e) { return { ok: false, path: file, account: '' }; } // 文件缺失或损坏时返回未登录且无账号
+} // 登录态检查结束
+
+function loomyReadLogs(limit) { // 读取脱敏审计日志，按时间倒序返回指定条数
+  if (!fs.existsSync(LOOMY_LOGS)) return []; // 日志目录不存在时返回空数组
+  const files = fs.readdirSync(LOOMY_LOGS).filter((f) => f.startsWith('audit-') && f.endsWith('.jsonl')).sort().reverse(); // 找出审计日志并按日期倒序
+  const rows = []; // 初始化结果数组
+  for (const file of files) { // 遍历日志文件
+    const lines = fs.readFileSync(path.join(LOOMY_LOGS, file), 'utf8').trim().split('\n'); // 读取并按行拆分
+    for (let i = lines.length - 1; i >= 0; i--) { // 从最新一行向前遍历
+      const line = lines[i]; // 取出当前行
+      if (!line) continue; // 跳过空行
+      try { // 尝试解析
+        const obj = JSON.parse(line); // 解析 JSON 日志行
+        const clean = {}; // 初始化脱敏对象
+        for (const [k, v] of Object.entries(obj)) { // 遍历字段
+          if (!LOOMY_SECRET_KEYS.includes(String(k).toLowerCase())) clean[k] = v; // 敏感字段直接丢弃
+        } // 字段遍历结束
+        rows.push(clean); // 加入结果
+        if (rows.length >= limit) return rows; // 达到上限即返回
+      } catch (e) { /* 单行损坏忽略 */ } // 解析异常处理
+    } // 行遍历结束
+  } // 文件遍历结束
+  return rows; // 返回收集到的日志
+} // 审计日志读取结束
+
+function loomyRunning() { // 判断 Loomy 桥接子进程是否仍在运行
+  return !!loomyChild && loomyChild.exitCode === null; // 引用存在且未退出时视为运行中
+} // 运行状态判断结束
+
+const LOOMY_READ_ROUTES = new Set(['/health', '/v1/models', '/v1/points', '/v1/account', '/v1/admin/accounts']); // 允许界面访问的只读端点白名单（全部走 GET）
+const LOOMY_ADMIN_ROUTES = new Set(['/v1/points/refresh', '/v1/admin/accounts', '/v1/admin/accounts/update', '/v1/admin/accounts/remove', '/v1/admin/accounts/renew', '/v1/admin/accounts/identity', '/v1/admin/accounts/sms/send', '/v1/admin/accounts/sms/check']); // 允许界面调用的管理端点白名单（不含任何消耗积分的对话端点）
+
+let loomyStarting = false; // 启动互斥锁：启动窗口期内拒绝重复请求，防止丢引用产生孤儿进程
+let loomyStartupLog = ''; // 启动期输出缓存，失败时透出端口占用、配置损坏等真实根因
+
+ipcMain.handle('loomy:start', async () => { // 启动 Loomy 桥接网关
+  if (loomyStarting) return { ok: false, msg: '网关正在启动中，请稍候' }; // 互斥：轮询窗口期内的重复点击直接拒绝
+  if (loomyRunning()) { // 已在运行时先探测端口确认真的活着
+    const health = await loomyCall('/health', 'GET', null, 2000); // 请求健康检查
+    if (health.status === 200) return { ok: true, msg: '网关已在运行' }; // 端口有响应则直接复用
+    try { spawnSync('taskkill', ['/PID', String(loomyChild.pid), '/T', '/F'], { windowsHide: true }); } catch (e) { /* 进程已退出时忽略 */ } // 端口不通先杀掉旧进程再丢弃引用，避免留下界面不认识的孤儿进程
+    loomyChild = null; // 清空引用后继续走启动流程
+  } // 复用判断结束
+  if (!fs.existsSync(path.join(LOOMY_DIR, 'bridge.py'))) return { ok: false, msg: '未找到 loomy\\bridge.py，文件可能未随包分发' }; // 关键文件缺失时明确报错
+  loomyStarting = true; // 上锁，覆盖整个启动窗口期
+  loomyStartupLog = ''; // 清空上次启动日志
+  try { // 保证所有出口都释放锁
+    loomyChild = spawn(LOOMY_PYTHON, ['bridge.py'], { cwd: LOOMY_DIR, windowsHide: true, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动 Python 网关子进程，工作目录固定为 loomy 目录
+spawnedAnyChild = true; // 标记本实例启动过子进程，供退出兜底判断
+    const capLog = (buf) => { loomyStartupLog = (loomyStartupLog + buf.toString('utf8')).slice(-2000); }; // 只保留末尾 2000 字符，防止长输出撑爆内存
+    loomyChild.stdout.on('data', capLog); // 缓存标准输出用于失败诊断
+    loomyChild.stderr.on('data', capLog); // 缓存错误输出：Python 缺失、端口占用、配置损坏的真实原因都在这里
+    loomyChild.on('error', (err) => { loomyChild = null; loomyStartupLog += '\n进程启动异常：' + err.message; }); // 启动异常时清空引用并记录原因
+    loomyChild.on('close', (code) => { if (loomyChild) loomyChild = null; loomyStartupLog += '\n[进程退出] code=' + code; }); // 进程退出时清空引用并记录退出码
+    for (let i = 0; i < 20; i++) { // 轮询等待端口就绪，最多约 6 秒
+      await new Promise((r) => setTimeout(r, 300)); // 每次间隔 300 毫秒
+      if (!loomyRunning()) break; // 进程已退出说明启动失败，提前结束轮询
+      const health = await loomyCall('/health', 'GET', null, 1200); // 探测健康端点
+      if (health.status === 200) return { ok: true, msg: '网关已启动' }; // 就绪即返回成功
+    } // 轮询结束
+    const tail = loomyStartupLog.trim().slice(-600); // 取启动日志末尾附进提示
+    if (!loomyRunning()) return { ok: false, msg: '网关启动失败（常见原因：未装 Python、19876 端口被占、config.json 损坏）' + (tail ? '\n' + tail : '') }; // 进程不在时给出分层提示并附真实输出
+    return { ok: false, msg: '进程在运行但健康检查未通过' + (tail ? '\n' + tail : '') }; // 超时未就绪同样附带输出
+  } finally { // 无论成败都解锁
+    loomyStarting = false; // 释放启动互斥锁
+  } // 锁释放结束
+}); // Loomy 启动处理器结束
+
+ipcMain.handle('loomy:stop', async () => { // 停止 Loomy 桥接网关
+  if (!loomyRunning()) return { ok: true, msg: '网关未运行' }; // 未运行时直接返回
+  try { spawnSync('taskkill', ['/PID', String(loomyChild.pid), '/T', '/F'], { windowsHide: true }); } catch (e) { /* 进程已退出时忽略 */ } // 递归终止网关及其子进程
+  loomyChild = null; // 清空引用
+  return { ok: true, msg: '网关已停止' }; // 返回停止成功
+}); // Loomy 停止处理器结束
+
+ipcMain.handle('loomy:status', async () => { // 查询 Loomy 综合状态：进程、登录态、健康、监听地址
+  const running = loomyRunning(); // 进程运行状态
+  const session = loomySessionState(); // Loomy 桌面端登录态
+  const addr = loomyAddr(); // 监听地址与端口
+  let health = null; // 健康状态占位
+  if (running) { // 运行中才发起探测
+    const res = await loomyCall('/health', 'GET', null, 2500); // 请求健康端点
+    health = res.status === 200 ? res.data : { status: 'unreachable' }; // 记录健康结果或标记不可达
+  } // 探测分支结束
+  return { running: running, session: session, health: health, addr: '127.0.0.1:' + addr.port }; // 返回综合状态
+}); // Loomy 状态处理器结束
+
+ipcMain.handle('loomy:query', async (event, route, body) => { // 调用只读端点（模型、积分、账号池视图等）
+  if (!LOOMY_READ_ROUTES.has(String(route))) return { status: 403, data: { error: '该端点不在只读白名单内' } }; // 白名单外直接拒绝
+  return loomyCall(route, 'GET', undefined, 30000); // 只读端点全部走 GET；余额回源刷新等 POST 语义端点在管理白名单
+}); // 只读查询处理器结束
+
+ipcMain.handle('loomy:admin', async (event, route, body) => { // 调用账号池管理端点（增删改、续期、重绑、短信）
+  if (!LOOMY_ADMIN_ROUTES.has(String(route))) return { status: 403, data: { error: '该端点不在管理白名单内' } }; // 白名单外直接拒绝
+  return loomyCall(route, 'POST', body || {}, 60000); // 管理操作可能涉及登录，放宽超时到 60 秒
+}); // 管理操作处理器结束
+
+ipcMain.handle('loomy:config:get', async () => { // 读取配置供界面编辑
+  const cfg = loomyReadConfig(); // 读取现有配置
+  if (cfg.__corrupt) return cfg; // 损坏标记原样透传，界面据此锁定保存
+  const safe = Object.assign({}, cfg); // 复制配置避免改动原对象
+  delete safe.local_secret; // 剔除本地密钥：界面不展示也不需要，保存时由主进程从现有文件回填
+  return safe; // 返回可安全进入渲染层的配置
+}); // 配置读取处理器结束
+
+ipcMain.handle('loomy:config:save', async (event, cfg) => { // 保存配置，安全关键字段强制锁定
+  const current = loomyReadConfig(); // 先读现有配置
+  if (current.__corrupt) return { ok: false, msg: '配置文件已损坏，已拒绝保存以防覆盖丢失；请先手动修复 loomy/config.json（历史备份在 D:\\Programs\\_backup）' }; // 损坏基线下合并会丢字段，直接拒绝保护数据
+  const next = Object.assign({}, current, cfg || {}); // 合并界面提交的字段，表单外字段原样保留
+  delete next.__corrupt; // 防御：不应有脏标记落盘
+  const port = Number(next.listen_port); // 解析监听端口
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return { ok: false, msg: '监听端口必须是 1-65535 的整数，已拒绝保存（防止写 0 导致绑定随机端口）' }; // 端口硬校验，杜绝空值被 Number 转 0
+  next.listen_host = '127.0.0.1'; // 监听地址强制回环，禁止暴露到局域网
+  next.local_secret = current.local_secret; // 本地密钥不允许从界面修改，始终从现有文件回填
+  if (!next.local_secret) delete next.local_secret; // 原本就没有密钥时不写入空值
+  try { loomyWriteConfig(next); } catch (e) { return { ok: false, msg: '配置写入失败：' + e.message }; } // 写入失败时返回错误
+  return { ok: true, msg: '配置已保存，重启网关后生效' }; // 返回保存成功
+}); // 配置保存处理器结束
+
+ipcMain.handle('loomy:register', async (event, action, target) => { // 注册或卸载桥接模型到 WorkBuddy / DeepSeek Harness
+  if (!['register', 'uninstall'].includes(String(action))) return { ok: false, output: '非法操作' }; // 操作名白名单
+  if (!['workbuddy', 'dsh'].includes(String(target || 'workbuddy'))) return { ok: false, output: '非法目标' }; // 目标白名单
+  const script = path.join(LOOMY_DIR, 'register_models.py'); // 拼接注册脚本路径
+  if (!fs.existsSync(script)) return { ok: false, output: '未找到 register_models.py' }; // 脚本缺失时明确报错
+  const args = target === 'dsh' ? [script, action, '--target', 'dsh'] : [script, action]; // DSH 目标追加参数
+  return new Promise((resolve) => { // 创建 Promise
+    const p = spawn(LOOMY_PYTHON, args, { cwd: LOOMY_DIR, windowsHide: true, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动注册脚本，工作目录固定
+    let out = ''; // 输出缓冲
+    p.stdout.on('data', (d) => { out += d.toString(); }); // 收集标准输出
+    p.stderr.on('data', (d) => { out += d.toString(); }); // 收集错误输出
+    p.on('error', (err) => resolve({ ok: false, output: '脚本启动失败：' + err.message })); // 启动失败时返回
+    p.on('close', (code) => resolve({ ok: code === 0, output: out.slice(-3000) })); // 退出时返回结果与末尾输出
+  }); // Promise 结束
+}); // 模型注册处理器结束
+
+ipcMain.handle('loomy:logs', async (event, limit) => loomyReadLogs(Math.min(Number(limit) || 50, 200))); // 读取脱敏审计日志，最多 200 条
+
+ipcMain.handle('loomy:client-session', async () => { // 读取 Loomy 桌面客户端当前登录会话，供界面一键填充，免去手动翻文件
+  const username = require('os').userInfo().username; // 取当前 Windows 用户名
+  const digest = crypto.createHash('sha256').update(username).digest('hex').slice(0, 12); // 按客户端算法算出数据目录哈希
+  const file = path.join(process.env.PUBLIC || 'C:\\Users\\Public', 'Loomy', digest, 'userData', 'auth-session.json'); // 拼接登录态绝对路径
+  try { // 尝试读取
+    const data = JSON.parse(fs.readFileSync(file, 'utf8')); // 解析登录态 JSON
+    if (!data.session) return { ok: false, msg: '客户端登录态里没有会话，请先在 Loomy 桌面端登录' }; // 有文件但无会话时明确提示
+    return { ok: true, session: String(data.session), phone: String(data.phone || ''), userid: String(data.userid || '') }; // 返回 32 位会话与脱敏手机号供填充
+  } catch (e) { return { ok: false, msg: '未读取到客户端登录态：' + file }; } // 文件缺失或损坏时给出路径便于排查
+}); // 客户端会话读取结束
+
+ipcMain.handle('loomy:probe', async () => { // 发起一次最小化真实探测，会消耗少量积分
+  const addr = loomyAddr(); // 取得监听地址与密钥
+  const body = JSON.stringify({ model: 'spark-x2.6', messages: [{ role: 'user', content: '只回复OK' }], stream: true, max_tokens: 8 }); // 构造最小化流式请求体
+  return new Promise((resolve) => { // 创建 Promise
+    const req = http.request({ host: addr.host, port: addr.port, path: '/v1/chat/completions', method: 'POST', headers: { 'Authorization': 'Bearer ' + addr.secret, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, (res) => { // 发起探测请求
+      let text = ''; // 响应缓冲
+      res.on('data', (chunk) => { if (text.length < 4000) text += chunk; }); // 只保留前 4000 字符，流式响应可能很长
+      res.on('end', () => resolve({ status: res.statusCode, text: text, mismatch: res.headers['x-loomy-model-mismatch'] || '' })); // 返回状态与回落标记
+    }); // 请求创建结束
+    req.on('error', (err) => resolve({ status: 0, text: '探测失败：' + err.message, mismatch: '' })); // 网络错误时返回
+    req.setTimeout(60000, () => req.destroy(new Error('探测超时'))); // 最长等待 60 秒
+    req.write(body); // 写入请求体
+    req.end(); // 结束请求
+  }); // Promise 结束
+}); // 探测处理器结束
+
+ipcMain.handle('loomy:doctor', async () => { // 运行只读诊断脚本，默认不消耗积分
+  const script = path.join(LOOMY_DIR, 'doctor.py'); // 拼接诊断脚本路径
+  if (!fs.existsSync(script)) return { ok: false, output: '未找到 doctor.py' }; // 脚本缺失时明确报错
+  return new Promise((resolve) => { // 创建 Promise
+    const p = spawn(LOOMY_PYTHON, [script], { cwd: LOOMY_DIR, windowsHide: true, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动诊断脚本
+    let out = ''; // 输出缓冲
+    p.stdout.on('data', (d) => { out += d.toString(); }); // 收集标准输出
+    p.stderr.on('data', (d) => { out += d.toString(); }); // 收集错误输出
+    p.on('error', (err) => resolve({ ok: false, output: '诊断启动失败：' + err.message })); // 启动失败时返回
+    p.on('close', (code) => resolve({ ok: code === 0, output: out.slice(-4000) })); // 退出时返回诊断全文
+  }); // Promise 结束
+}); // 诊断处理器结束
+
+// 连接信息：向界面返回 Base URL 与本地密钥，供「连接信息」卡片展示与一键复制
+ipcMain.handle('loomy:conn', async () => { // 返回 Loomy 网关连接信息
+  const addr = loomyAddr(); // 解析监听地址与本地密钥
+  return { ok: true, url: 'http://' + addr.host + ':' + addr.port + '/v1', key: addr.secret, prefix: 'LOOMYBRIDGE_' }; // 组装 Base URL、API Key 与模型前缀
+}); // Loomy 连接信息处理器结束
+
+// ==================== 天翼 AI token 池桥接（精简版接入控制台）====================
+// 设计约定：所有通道使用 tianyi: 前缀避免与 loomy:* / gateway:* 冲突；
+// 只读与管理分别走白名单，渲染层无法触碰任意路径，也拿不到 sk- API Key 与本地密钥。
+
+function tianyiReadConfig() { // 读取天翼网关配置，区分“文件不存在”与“文件损坏”两种空态
+  if (!fs.existsSync(TIANYI_CONFIG)) return {}; // 文件不存在属新环境，返回空对象是合理状态
+  try { // 尝试读取解析
+    return JSON.parse(fs.readFileSync(TIANYI_CONFIG, 'utf8').replace(/^\uFEFF/, '')); // 解析 JSON 并兼容 BOM
+  } catch (e) { return { __corrupt: true }; } // 解析失败返回损坏标记，禁止界面把损坏配置当空配置静默覆盖
+} // 天翼配置读取结束
+
+function tianyiWriteConfig(cfg) { // 写入天翼配置，写前先镜像备份到全局备份目录
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14); // 生成时间戳用于备份命名
+  const backupRoot = process.env.TIANYI_BACKUP_DIR || 'D:\\Programs\\_backup'; // 备份根目录，可用环境变量覆盖
+  try { // 备份失败不应阻断保存
+    fs.mkdirSync(backupRoot, { recursive: true }); // 确保备份目录存在
+    if (fs.existsSync(TIANYI_CONFIG)) fs.copyFileSync(TIANYI_CONFIG, path.join(backupRoot, 'tianyi-config-' + stamp + '.json.bak')); // 现有配置先做镜像备份
+  } catch (e) { /* 备份目录不可写时忽略，仍继续保存 */ } // 备份异常处理
+  fs.writeFileSync(TIANYI_CONFIG, JSON.stringify(cfg, null, 2) + '\n'); // 写入格式化后的新配置
+} // 天翼配置写入结束
+
+function tianyiAddr() { // 解析天翼网关监听地址，配置缺失时回落默认端口
+  const cfg = tianyiReadConfig(); // 读取配置
+  const port = Number(cfg.listen_port) || 17900; // 端口缺失时回落 17900，避开 loomy 的 19876
+  return { host: '127.0.0.1', port: port, secret: String(cfg.local_secret || '') }; // 强制回环地址并带上本地密钥
+} // 天翼地址解析结束
+
+function tianyiCall(route, method, body, timeoutMs) { // 调用本机天翼网关接口，返回 Promise
+  return new Promise((resolve) => { // 创建异步 Promise
+    const addr = tianyiAddr(); // 取得监听地址与密钥
+    const payload = body === undefined ? null : Buffer.from(JSON.stringify(body)); // 序列化请求体
+    const headers = { 'Authorization': 'Bearer ' + addr.secret, 'Content-Type': 'application/json' }; // 构造带本地密钥的请求头
+    if (payload) headers['Content-Length'] = payload.length; // 有请求体时设置长度
+    const req = http.request({ host: addr.host, port: addr.port, path: route, method: method || 'GET', headers: headers }, (res) => { // 发起 HTTP 请求
+      let text = ''; // 初始化响应缓冲
+      res.on('data', (chunk) => { text += chunk; }); // 拼接响应内容
+      res.on('end', () => { // 响应结束
+        let data = null; // 解析结果占位
+        try { data = JSON.parse(text); } catch (e) { data = { raw: text.slice(0, 2000) }; } // 解析 JSON，失败时保留原文片段
+        resolve({ status: res.statusCode, data: data, text: text }); // 返回状态码与解析结果
+      }); // 响应结束处理
+    }); // 请求创建结束
+    req.on('error', (err) => resolve({ status: 0, data: { error: err.message }, text: '请求失败：' + err.message })); // 网络错误时返回错误信息
+    req.setTimeout(Number(timeoutMs) || 30000, () => req.destroy(new Error('天翼网关请求超时'))); // 设置超时避免界面无限等待
+    if (payload) req.write(payload); // 写入请求体
+    req.end(); // 结束请求
+  }); // Promise 结束
+} // 天翼 HTTP 调用结束
+
+function tianyiReadLogs(limit) { // 读取天翼脱敏审计日志，按时间倒序返回指定条数
+  if (!fs.existsSync(TIANYI_LOGS)) return []; // 日志目录不存在时返回空数组
+  const files = fs.readdirSync(TIANYI_LOGS).filter((f) => f.startsWith('audit-') && f.endsWith('.jsonl')).sort().reverse(); // 找出审计日志并按日期倒序
+  const rows = []; // 初始化结果数组
+  for (const file of files) { // 遍历日志文件
+    const lines = fs.readFileSync(path.join(TIANYI_LOGS, file), 'utf8').trim().split('\n'); // 读取并按行拆分
+    for (let i = lines.length - 1; i >= 0; i--) { // 从最新一行向前遍历
+      const line = lines[i]; // 取出当前行
+      if (!line) continue; // 跳过空行
+      try { // 尝试解析
+        const obj = JSON.parse(line); // 解析 JSON 日志行
+        const clean = {}; // 初始化脱敏对象
+        for (const [k, v] of Object.entries(obj)) { // 遍历字段
+          if (!TIANYI_SECRET_KEYS.includes(String(k).toLowerCase())) clean[k] = v; // 敏感字段直接丢弃
+        } // 字段遍历结束
+        rows.push(clean); // 加入结果
+        if (rows.length >= limit) return rows; // 达到上限即返回
+      } catch (e) { /* 单行损坏忽略 */ } // 解析异常处理
+    } // 行遍历结束
+  } // 文件遍历结束
+  return rows; // 返回收集到的日志
+} // 天翼审计日志读取结束
+
+function tianyiRunning() { // 判断天翼桥接子进程是否仍在运行
+  return !!tianyiChild && tianyiChild.exitCode === null; // 引用存在且未退出时视为运行中
+} // 天翼运行状态判断结束
+
+function tianyiKeysPath() { // 定位密钥池文件：界面管理固定使用 tianyi/keys.json，禁止写到任意路径
+  return path.join(TIANYI_DIR, 'keys.json'); // 返回固定文件名，避免配置里的路径被篡改
+} // 密钥池路径结束
+
+function tianyiMaskKey(secret) { // 把 sk- 密钥转成脱敏视图，只允许展示后四位
+  const text = String(secret || ''); // 统一转成字符串，空值视为空串
+  if (text.length <= 4) return '*'.repeat(text.length); // 太短时全部打码
+  return '*'.repeat(text.length - 4) + text.slice(-4); // 保留后四位便于用户辨认是哪把 Key
+} // 密钥脱敏结束
+
+function tianyiReadKeys() { // 主进程直接读取 keys.json，返回含密钥本体的数组（绝不进入渲染层）
+  const file = tianyiKeysPath(); // 取得固定路径
+  if (!fs.existsSync(file)) return []; // 文件不存在说明尚未配置，返回空数组
+  try { // 尝试读取解析
+    const data = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); // 解析 JSON 并兼容 BOM
+    const items = Array.isArray(data) ? data : (data && Array.isArray(data.keys) ? data.keys : []); // 兼容裸数组与对象包裹两种格式
+    return items.filter((k) => k && typeof k === 'object' && String(k.secret || '').trim()).map((k) => ({ // 过滤空条目并规范化
+      name: String(k.name || '').trim(), // 规范名称
+      secret: String(k.secret || '').trim(), // 规范密钥
+      enabled: k.enabled === undefined ? true : !!k.enabled // 缺省视为启用
+    })); // 规范化结束
+  } catch (e) { throw new Error('keys.json 解析失败，请手动检查本机文件'); } // 损坏时明确拒绝，避免覆盖用户数据
+} // 密钥池读取结束
+
+function tianyiWriteKeys(keys) { // 主进程写入 keys.json：写前镜像备份，临时文件后原子替换
+  const file = tianyiKeysPath(); // 取得固定路径
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 17) + '-' + Math.random().toString(36).slice(2, 6); // 生成毫秒时间戳加随机后缀，避免同一毫秒多次写入互相覆盖备份
+  const backupRoot = process.env.TIANYI_BACKUP_DIR || 'D:\\Programs\\_backup'; // 备份根目录，可用环境变量覆盖
+  try { // 备份失败不应阻断保存
+    fs.mkdirSync(backupRoot, { recursive: true }); // 确保备份目录存在
+    if (fs.existsSync(file)) fs.copyFileSync(file, path.join(backupRoot, 'tianyi-keys-' + stamp + '.json.bak')); // 现有密钥池先做镜像备份
+  } catch (e) { /* 备份目录不可写时忽略，仍继续保存 */ } // 备份异常处理
+  const payload = { keys: keys }; // 构造统一的对象包裹格式
+  const tmp = file + '.tmp'; // 构造临时文件路径
+  fs.writeFileSync(tmp, JSON.stringify(payload, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 }); // 写入临时文件并尽量收紧权限
+  try { // 原子替换，避免写一半损坏原文件
+    fs.renameSync(tmp, file); // 用临时文件替换原密钥池
+  } catch (e) { // 替换失败时清理临时文件再抛出
+    try { fs.unlinkSync(tmp); } catch (ignore) { /* 临时文件可能已被系统清理 */ } // 清理临时文件
+    throw e; // 向上抛出写入失败
+  } // 替换结束
+} // 密钥池写入结束
+
+function tianyiPublicKey(k) { // 把 Key 转成可安全进入渲染层的脱敏视图
+  return { name: k.name, key: tianyiMaskKey(k.secret), enabled: k.enabled, source: 'local' }; // 返回名称、脱敏 Key、启用状态与来源标记
+} // 公开视图结束
+
+const TIANYI_READ_ROUTES = new Set(['/health', '/v1/models', '/v1/keys', '/v1/admin/keys', '/v1/usage']); // 允许界面访问的只读端点白名单，全部走 GET，含本地用量估算
+const TIANYI_ADMIN_ROUTES = new Set(['/v1/admin/keys/add', '/v1/admin/keys/update', '/v1/admin/keys/remove']); // 允许界面调用的 Key 管理端点白名单，不含对话端点
+let tianyiStarting = false; // 启动互斥锁：启动窗口期内拒绝重复请求，防止丢引用产生孤儿进程
+let tianyiStartupLog = ''; // 启动期输出缓存，失败时透出端口占用、配置损坏等真实根因
+
+ipcMain.handle('tianyi:start', async () => { // 启动天翼 token 池桥接网关
+  if (tianyiStarting) return { ok: false, msg: '网关正在启动中，请稍候' }; // 互斥：轮询窗口期内的重复点击直接拒绝
+  if (tianyiRunning()) { // 已在运行时先探测端口确认真的活着
+    const health = await tianyiCall('/health', 'GET', null, 2000); // 请求健康检查
+    if (health.status === 200) return { ok: true, msg: '网关已在运行' }; // 端口有响应则直接复用
+    try { spawnSync('taskkill', ['/PID', String(tianyiChild.pid), '/T', '/F'], { windowsHide: true }); } catch (e) { /* 进程已退出时忽略 */ } // 端口不通先杀掉旧进程再丢弃引用
+    tianyiChild = null; // 清空引用后继续走启动流程
+  } // 复用判断结束
+  if (!fs.existsSync(path.join(TIANYI_DIR, 'bridge.py'))) return { ok: false, msg: '未找到 tianyi\\bridge.py，文件可能未随包分发' }; // 关键文件缺失时明确报错
+  tianyiStarting = true; // 上锁，覆盖整个启动窗口期
+  tianyiStartupLog = ''; // 清空上次启动日志
+  try { // 保证所有出口都释放锁
+    tianyiChild = spawn(TIANYI_PYTHON, ['bridge.py'], { cwd: TIANYI_DIR, windowsHide: true, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动 Python 网关子进程，工作目录固定为 tianyi 目录
+spawnedAnyChild = true; // 标记本实例启动过子进程，供退出兜底判断
+    const capLog = (buf) => { tianyiStartupLog = (tianyiStartupLog + buf.toString('utf8')).slice(-2000); }; // 只保留末尾 2000 字符，防止长输出撑爆内存
+    tianyiChild.stdout.on('data', capLog); // 缓存标准输出用于失败诊断
+    tianyiChild.stderr.on('data', capLog); // 缓存错误输出：Python 缺失、端口占用、配置损坏的真实原因都在这里
+    tianyiChild.on('error', (err) => { tianyiChild = null; tianyiStartupLog += '\n进程启动异常：' + err.message; }); // 启动异常时清空引用并记录原因
+    tianyiChild.on('close', (code) => { if (tianyiChild) tianyiChild = null; tianyiStartupLog += '\n[进程退出] code=' + code; }); // 进程退出时清空引用并记录退出码
+    for (let i = 0; i < 20; i++) { // 轮询等待端口就绪，最多约 6 秒
+      await new Promise((r) => setTimeout(r, 300)); // 每次间隔 300 毫秒
+      if (!tianyiRunning()) break; // 进程已退出说明启动失败，提前结束轮询
+      const health = await tianyiCall('/health', 'GET', null, 1200); // 探测健康端点
+      if (health.status === 200) return { ok: true, msg: '网关已启动' }; // 就绪即返回成功
+    } // 轮询结束
+    const tail = tianyiStartupLog.trim().slice(-600); // 取启动日志末尾附进提示
+    if (!tianyiRunning()) return { ok: false, msg: '网关启动失败（常见原因：未装 Python、17900 端口被占、config.json 损坏）' + (tail ? '\n' + tail : '') }; // 进程不在时给出分层提示并附真实输出
+    return { ok: false, msg: '进程在运行但健康检查未通过' + (tail ? '\n' + tail : '') }; // 超时未就绪同样附带输出
+  } finally { // 无论成败都解锁
+    tianyiStarting = false; // 释放启动互斥锁
+  } // 锁释放结束
+}); // 天翼启动处理器结束
+
+ipcMain.handle('tianyi:stop', async () => { // 停止天翼桥接网关
+  if (!tianyiRunning()) return { ok: true, msg: '网关未运行' }; // 未运行时直接返回
+  try { spawnSync('taskkill', ['/PID', String(tianyiChild.pid), '/T', '/F'], { windowsHide: true }); } catch (e) { /* 进程已退出时忽略 */ } // 递归终止网关及其子进程
+  tianyiChild = null; // 清空引用
+  return { ok: true, msg: '网关已停止' }; // 返回停止成功
+}); // 天翼停止处理器结束
+
+ipcMain.handle('tianyi:status', async () => { // 查询天翼综合状态：进程、健康、监听地址与 Key 数量
+  const running = tianyiRunning(); // 进程运行状态
+  const addr = tianyiAddr(); // 监听地址与端口
+  const cfg = tianyiReadConfig(); // 读取配置用于统计白名单
+  let health = null; // 健康状态占位
+  if (running) { // 运行中才发起探测
+    const res = await tianyiCall('/health', 'GET', null, 2500); // 请求健康端点
+    health = res.status === 200 ? res.data : { status: 'unreachable' }; // 记录健康结果或标记不可达
+  } // 探测分支结束
+  return { running: running, health: health, addr: '127.0.0.1:' + addr.port, keysConfigured: fs.existsSync(path.join(TIANYI_DIR, 'keys.json')), models: (cfg.model_whitelist || []).length }; // 返回综合状态，不返回任何密钥
+}); // 天翼状态处理器结束
+
+ipcMain.handle('tianyi:query', async (event, route, body) => { // 调用只读端点（模型目录、Key 池脱敏视图等）
+  if (!TIANYI_READ_ROUTES.has(String(route))) return { status: 403, data: { error: '该端点不在只读白名单内' } }; // 白名单外直接拒绝
+  return tianyiCall(route, 'GET', undefined, 30000); // 只读端点全部走 GET
+}); // 天翼只读查询处理器结束
+
+ipcMain.handle('tianyi:admin', async (event, route, body) => { // 调用 Key 池管理端点（增删改与启停）
+  if (!TIANYI_ADMIN_ROUTES.has(String(route))) return { status: 403, data: { error: '该端点不在管理白名单内' } }; // 白名单外直接拒绝
+  return tianyiCall(route, 'POST', body || {}, 30000); // 管理操作走 POST，超时 30 秒
+}); // 天翼管理操作处理器结束
+
+ipcMain.handle('tianyi:keys:list', async () => { // 本地读取密钥池，网关未启动也能列出脱敏 Key
+  try { // 捕获文件读取异常
+    const keys = tianyiReadKeys(); // 主进程读取含密钥的数组
+    return { ok: true, keys: keys.map(tianyiPublicKey) }; // 只返回脱敏视图，绝不返回密钥本体
+  } catch (e) { return { ok: false, msg: e.message, keys: [] }; } // 解析失败时返回中文错误
+}); // 本地密钥列表处理器结束
+
+ipcMain.handle('tianyi:keys:add', async (event, input) => { // 本地新增 Key，不依赖网关是否运行
+  const name = String((input && input.name) || '').trim(); // 取出并规范名称
+  const secret = String((input && input.secret) || '').trim(); // 取出并规范密钥
+  if (!name || name.length > 64) return { ok: false, msg: 'Key 名称不能为空且不能超过 64 个字符' }; // 名称硬校验
+  if (!secret || secret.length > 512) return { ok: false, msg: 'API Key 不能为空且不能超过 512 个字符' }; // 密钥硬校验
+  try { // 捕获文件读写异常
+    const keys = tianyiReadKeys(); // 先读现有列表
+    if (keys.some((k) => k.name === name)) return { ok: false, msg: '名为 ' + name + ' 的 Key 已存在' }; // 名称重复拒绝
+    const key = { name: name, secret: secret, enabled: true }; // 构造新条目，默认启用
+    keys.push(key); // 追加到列表
+    tianyiWriteKeys(keys); // 镜像备份后落盘
+    return { ok: true, msg: 'Key 已添加，重启网关后生效', key: tianyiPublicKey(key) }; // 返回脱敏结果
+  } catch (e) { return { ok: false, msg: '添加失败：' + e.message }; } // 失败时返回中文错误
+}); // 本地新增密钥处理器结束
+
+ipcMain.handle('tianyi:keys:update', async (event, input) => { // 本地修改 Key 或启停状态，不依赖网关是否运行
+  const name = String((input && input.name) || '').trim(); // 取出并规范名称
+  try { // 捕获文件读写异常
+    const keys = tianyiReadKeys(); // 先读现有列表
+    const key = keys.find((k) => k.name === name); // 按名称查找
+    if (!key) return { ok: false, msg: '没有名为 ' + name + ' 的 Key' }; // 未找到时拒绝
+    if (input.secret !== undefined && input.secret !== null) { // 提供了新密钥
+      const secret = String(input.secret).trim(); // 规范密钥
+      if (!secret || secret.length > 512) return { ok: false, msg: 'API Key 不能为空且不能超过 512 个字符' }; // 密钥硬校验
+      key.secret = secret; // 更新密钥
+    } // 新密钥处理结束
+    if (input.enabled !== undefined) key.enabled = !!input.enabled; // 更新启用状态
+    tianyiWriteKeys(keys); // 镜像备份后落盘
+    return { ok: true, msg: 'Key 已更新，重启网关后生效', key: tianyiPublicKey(key) }; // 返回脱敏结果
+  } catch (e) { return { ok: false, msg: '更新失败：' + e.message }; } // 失败时返回中文错误
+}); // 本地更新密钥处理器结束
+
+ipcMain.handle('tianyi:keys:remove', async (event, input) => { // 本地删除 Key，不依赖网关是否运行
+  const name = String((input && input.name) || '').trim(); // 取出并规范名称
+  try { // 捕获文件读写异常
+    const keys = tianyiReadKeys(); // 先读现有列表
+    const next = keys.filter((k) => k.name !== name); // 过滤掉目标
+    if (next.length === keys.length) return { ok: false, msg: '没有名为 ' + name + ' 的 Key' }; // 未命中时拒绝
+    tianyiWriteKeys(next); // 镜像备份后落盘
+    return { ok: true, msg: 'Key 已删除，重启网关后生效' }; // 返回删除成功
+  } catch (e) { return { ok: false, msg: '删除失败：' + e.message }; } // 失败时返回中文错误
+}); // 本地删除密钥处理器结束
+
+ipcMain.handle('tianyi:config:get', async () => { // 读取天翼配置供界面编辑
+  const cfg = tianyiReadConfig(); // 读取现有配置
+  if (cfg.__corrupt) return cfg; // 损坏标记原样透传，界面据此锁定保存
+  const safe = Object.assign({}, cfg); // 复制配置避免改动原对象
+  delete safe.local_secret; // 剔除本地密钥：界面不展示也不需要，保存时由主进程从现有文件回填
+  delete safe.keys_file; // 剔除密钥池路径：避免把本机绝对路径透给渲染层
+  return safe; // 返回可安全进入渲染层的配置
+}); // 天翼配置读取处理器结束
+
+ipcMain.handle('tianyi:config:save', async (event, cfg) => { // 保存天翼配置，安全关键字段强制锁定
+  const current = tianyiReadConfig(); // 先读现有配置
+  if (current.__corrupt) return { ok: false, msg: '配置文件已损坏，已拒绝保存以防覆盖丢失；请先手动修复 tianyi\\config.json（历史备份在 D:\\Programs\\_backup）' }; // 损坏基线下合并会丢字段，直接拒绝保护数据
+  const next = Object.assign({}, current, cfg || {}); // 合并界面提交的字段，表单外字段原样保留
+  delete next.__corrupt; // 防御：不应有脏标记落盘
+  const port = Number(next.listen_port); // 解析监听端口
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return { ok: false, msg: '监听端口必须是 1-65535 的整数，已拒绝保存（防止写 0 导致绑定随机端口）' }; // 端口硬校验
+  if (!Array.isArray(next.model_whitelist) || !next.model_whitelist.length) return { ok: false, msg: '模型白名单不能为空，已拒绝保存' }; // 白名单为空会导致所有请求被拒，直接拦截
+  for (const key of ['package_total_tokens', 'usage_baseline_tokens', 'usage_baseline_requests', 'usage_baseline_success_requests']) { // 校验额度相关字段不允许负数
+    if (next[key] !== undefined && next[key] !== null && (!Number.isFinite(Number(next[key])) || Number(next[key]) < 0)) return { ok: false, msg: key + ' 必须是非负数字，已拒绝保存' }; // 非法值直接拒绝
+  } // 字段校验结束
+  next.listen_host = '127.0.0.1'; // 监听地址强制回环，禁止暴露到局域网
+  next.local_secret = current.local_secret; // 本地密钥不允许从界面修改，始终从现有文件回填
+  next.keys_file = current.keys_file; // 密钥池路径不允许从界面修改，防止写到任意路径
+  if (!next.local_secret) delete next.local_secret; // 原本就没有密钥时不写入空值
+  try { tianyiWriteConfig(next); } catch (e) { return { ok: false, msg: '配置写入失败：' + e.message }; } // 写入失败时返回错误
+  return { ok: true, msg: '配置已保存，重启网关后生效' }; // 返回保存成功
+}); // 天翼配置保存处理器结束
+
+ipcMain.handle('tianyi:register', async (event, action, target) => { // 注册或卸载天翼桥接模型到 WorkBuddy / DeepSeek Harness
+  if (!['register', 'uninstall'].includes(String(action))) return { ok: false, output: '非法操作' }; // 操作名白名单
+  if (!['workbuddy', 'dsh'].includes(String(target || 'workbuddy'))) return { ok: false, output: '非法目标' }; // 目标白名单
+  const script = path.join(TIANYI_DIR, 'register_models.py'); // 拼接注册脚本路径
+  if (!fs.existsSync(script)) return { ok: false, output: '未找到 register_models.py' }; // 脚本缺失时明确报错
+  const args = target === 'dsh' ? [script, action, '--target', 'dsh'] : [script, action]; // DSH 目标追加参数
+  return new Promise((resolve) => { // 创建 Promise
+    const p = spawn(TIANYI_PYTHON, args, { cwd: TIANYI_DIR, windowsHide: true, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动注册脚本，工作目录固定
+    let out = ''; // 输出缓冲
+    p.stdout.on('data', (d) => { out += d.toString(); }); // 收集标准输出
+    p.stderr.on('data', (d) => { out += d.toString(); }); // 收集错误输出
+    p.on('error', (err) => resolve({ ok: false, output: '脚本启动失败：' + err.message })); // 启动失败时返回
+    p.on('close', (code) => resolve({ ok: code === 0, output: out.slice(-3000) })); // 退出时返回结果与末尾输出
+  }); // Promise 结束
+}); // 天翼模型注册处理器结束
+
+ipcMain.handle('tianyi:logs', async (event, limit) => tianyiReadLogs(Math.min(Number(limit) || 50, 200))); // 读取脱敏审计日志，最多 200 条
+
+ipcMain.handle('tianyi:probe', async () => { // 发起一次最小化真实探测，会消耗少量 token
+  const addr = tianyiAddr(); // 取得监听地址与密钥
+  const cfg = tianyiReadConfig(); // 读取配置
+  const list = Array.isArray(cfg.model_whitelist) ? cfg.model_whitelist : []; // 取出白名单
+  const model = list[0] || 'Xing4.1-Preview'; // 取首个白名单模型，缺省用活动模型
+  const body = JSON.stringify({ model: model, messages: [{ role: 'user', content: '只回复OK' }], stream: false, max_tokens: 8 }); // 构造最小化非流式请求体
+  return new Promise((resolve) => { // 创建 Promise
+    const req = http.request({ host: addr.host, port: addr.port, path: '/v1/chat/completions', method: 'POST', headers: { 'Authorization': 'Bearer ' + addr.secret, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, (res) => { // 发起探测请求
+      let text = ''; // 响应缓冲
+      res.on('data', (chunk) => { if (text.length < 4000) text += chunk; }); // 只保留前 4000 字符
+      res.on('end', () => resolve({ status: res.statusCode, text: text, mismatch: res.headers['x-tianyi-model-mismatch'] || '' })); // 返回状态与回落标记
+    }); // 请求创建结束
+    req.on('error', (err) => resolve({ status: 0, text: '探测失败：' + err.message, mismatch: '' })); // 网络错误时返回
+    req.setTimeout(60000, () => req.destroy(new Error('探测超时'))); // 最长等待 60 秒
+    req.write(body); // 写入请求体
+    req.end(); // 结束请求
+  }); // Promise 结束
+}); // 天翼探测处理器结束
+
+ipcMain.handle('tianyi:doctor', async () => { // 运行只读诊断脚本，默认不消耗 token
+  const script = path.join(TIANYI_DIR, 'doctor.py'); // 拼接诊断脚本路径
+  if (!fs.existsSync(script)) return { ok: false, output: '未找到 doctor.py' }; // 脚本缺失时明确报错
+  return new Promise((resolve) => { // 创建 Promise
+    const p = spawn(TIANYI_PYTHON, [script], { cwd: TIANYI_DIR, windowsHide: true, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动诊断脚本
+    let out = ''; // 输出缓冲
+    p.stdout.on('data', (d) => { out += d.toString(); }); // 收集标准输出
+    p.stderr.on('data', (d) => { out += d.toString(); }); // 收集错误输出
+    p.on('error', (err) => resolve({ ok: false, output: '诊断启动失败：' + err.message })); // 启动失败时返回
+    p.on('close', (code) => resolve({ ok: code === 0, output: out.slice(-4000) })); // 退出时返回诊断全文
+  }); // Promise 结束
+}); // 天翼诊断处理器结束
+
+// 连接信息：向界面返回 Base URL 与本地密钥，供「连接信息」卡片展示与一键复制
+ipcMain.handle('tianyi:conn', async () => { // 返回天翼网关连接信息
+  const addr = tianyiAddr(); // 解析监听地址与本地密钥
+  return { ok: true, url: 'http://' + addr.host + ':' + addr.port + '/v1', key: addr.secret, prefix: 'TIANYI_' }; // 组装 Base URL、API Key 与模型前缀
+}); // 天翼连接信息处理器结束
+
+// ==================== WorkBuddy 池面板 IPC ====================
+// 设计约定：通道统一使用 wb2api: 前缀；Go 网关由主进程拉起 workbuddy.exe，
+// 配置读写、模型目录、账号概览与宿主注册全部经白名单通道，渲染层不接触文件系统。
+
+function wb2apiReadConfig() { // 读取 WorkBuddy 网关配置，区分“文件不存在”与“文件损坏”两种空态
+  if (!fs.existsSync(WB2API_CONFIG)) return {}; // 文件不存在属新环境，返回空对象是合理状态
+  try { // 尝试读取解析
+    return JSON.parse(fs.readFileSync(WB2API_CONFIG, 'utf8').replace(/^\uFEFF/, '')); // 解析 JSON 并兼容 BOM
+  } catch (e) { return { __corrupt: true }; } // 解析失败返回损坏标记，禁止界面把损坏配置当空配置静默覆盖
+} // WorkBuddy 配置读取结束
+
+function wb2apiWriteConfig(cfg) { // 写入 WorkBuddy 配置，写前先镜像备份到全局备份目录
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14); // 生成时间戳用于备份命名
+  const backupRoot = process.env.WB2API_BACKUP_DIR || 'D:\\Programs\\_backup'; // 备份根目录，可用环境变量覆盖
+  try { // 备份失败不应阻断保存
+    fs.mkdirSync(backupRoot, { recursive: true }); // 确保备份目录存在
+    if (fs.existsSync(WB2API_CONFIG)) fs.copyFileSync(WB2API_CONFIG, path.join(backupRoot, 'wb2api-config-' + stamp + '.json.bak')); // 现有配置先做镜像备份
+  } catch (e) { /* 备份目录不可写时忽略，仍继续保存 */ } // 备份异常处理
+  fs.writeFileSync(WB2API_CONFIG, JSON.stringify(cfg, null, 2) + '\n'); // 写入格式化后的新配置
+} // WorkBuddy 配置写入结束
+
+function wb2apiAddr() { // 解析 WorkBuddy 网关监听地址，配置缺失时回落默认端口
+  const cfg = wb2apiReadConfig(); // 读取配置
+  const listen = String(cfg.listen || ''); // 取出监听配置
+  const port = Number(listen.split(':')[1]) || 7864; // 解析端口，缺失回落 7864，避开其它桥接端口
+  return { host: '127.0.0.1', port: port, secret: String(cfg.api_key || '') }; // 强制回环地址并带上本机密钥
+} // WorkBuddy 地址解析结束
+
+function wb2apiCall(route, method, body, timeoutMs) { // 调用本机 WorkBuddy 网关接口，返回 Promise
+  return new Promise((resolve) => { // 创建异步 Promise
+    const addr = wb2apiAddr(); // 取得监听地址与密钥
+    const payload = body === undefined ? null : Buffer.from(JSON.stringify(body)); // 序列化请求体
+    const headers = { 'Authorization': 'Bearer ' + addr.secret, 'Content-Type': 'application/json' }; // 构造带本机密钥的请求头
+    if (payload) headers['Content-Length'] = payload.length; // 有请求体时设置长度
+    const req = http.request({ host: addr.host, port: addr.port, path: route, method: method || 'GET', headers: headers }, (res) => { // 发起 HTTP 请求
+      let text = ''; // 初始化响应缓冲
+      res.on('data', (chunk) => { if (text.length < 20000) text += chunk; }); // 拼接响应内容并设上限防内存膨胀
+      res.on('end', () => { // 响应结束
+        let data = null; // 解析结果占位
+        try { data = JSON.parse(text); } catch (e) { data = { raw: text.slice(0, 3000) }; } // 解析 JSON，失败时保留原文片段
+        resolve({ status: res.statusCode, data: data, text: text }); // 返回状态码与解析结果
+      }); // 响应结束处理
+    }); // 请求创建结束
+    req.on('error', (err) => resolve({ status: 0, data: { error: err.message }, text: '请求失败：' + err.message })); // 网络错误时返回错误信息
+    req.setTimeout(Number(timeoutMs) || 30000, () => req.destroy(new Error('WorkBuddy 网关请求超时'))); // 设置超时避免界面无限等待
+    if (payload) req.write(payload); // 写入请求体
+    req.end(); // 结束请求
+  }); // Promise 结束
+} // WorkBuddy HTTP 调用结束
+
+function wb2apiRunning() { // 判断 WorkBuddy 网关子进程是否仍在运行
+  return !!wb2apiChild && wb2apiChild.exitCode === null; // 引用存在且未退出时视为运行中
+} // 运行判断结束
+
+function wb2apiHealthy(res) { // 判断健康探测是否通过：200 恒通过；503 出现在无可用账号时（body 仍带 service 标识），只要进程在跑且能解析出 service 字段即视为网关存活
+  if (!res) return false; // 无响应视为不健康
+  if (res.status === 200) return true; // 200 直接通过
+  return res.status === 503 && res.data && res.data.service; // 503 且 body 含 service 字段：无账号时的正常形态
+} // 健康判断结束
+
+function wb2apiFindPidOnPort() { // 查找监听本端口的进程 PID：处理控制台未拉起、由外部启动的孤儿网关进程
+  try { // netstat 查询失败时按 null 处理
+    const out = spawnSync('netstat', ['-ano'], { windowsHide: true, encoding: 'utf8', timeout: 5000 }).stdout || ''; // 读取网络连接表
+    const port = String(wb2apiAddr().port); // 目标端口
+    const m = out.match(new RegExp('127\\.0\\.0\\.1:' + port + '\\s+.*\\s+(\\d+)\\s*$', 'm')); // 匹配本端口监听行的 PID
+    return m ? Number(m[1]) : null; // 返回 PID 或 null
+  } catch (e) { return null; } // 查询异常返回 null
+} // PID 查找结束
+
+let wb2apiStarting = false; // 启动互斥锁：启动窗口期内拒绝重复请求，防止丢引用产生孤儿进程
+let wb2apiStartupLog = ''; // 启动期输出缓存，失败时透出端口占用、配置损坏等真实根因
+
+ipcMain.handle('wb2api:start', async () => { // 启动 WorkBuddy 池 Go 网关
+  if (wb2apiStarting) return { ok: false, msg: '网关正在启动中，请稍候' }; // 互斥：轮询窗口期内的重复点击直接拒绝
+  if (wb2apiRunning()) { // 控制台自己拉起的进程：先探测端口确认真的活着
+    const health = await wb2apiCall('/healthz', 'GET', null, 2000); // 请求健康检查
+    if (wb2apiHealthy(health)) return { ok: true, msg: '网关已在运行' }; // 健康即视为运行中
+    try { spawnSync('taskkill', ['/PID', String(wb2apiChild.pid), '/T', '/F'], { windowsHide: true }); } catch (e) { /* 进程已退出时忽略 */ } // 端口不通先杀掉旧进程再丢弃引用
+    wb2apiChild = null; // 清空引用后继续走启动流程
+  } else { // 控制台引用为空：探测端口判断是否是外部启动的孤儿进程
+    const health = await wb2apiCall('/healthz', 'GET', null, 2000); // 请求健康检查
+    if (wb2apiHealthy(health)) return { ok: true, msg: '网关已在运行（由外部进程启动）；如需重启请先点「停止」' }; // 孤儿进程在跑时不再重复拉起，避免端口冲突
+  }
+  if (!fs.existsSync(WB2API_EXE)) return { ok: false, msg: '未找到 workbuddy\\workbuddy.exe，文件可能未随包分发或尚未编译' }; // 关键文件缺失时明确报错
+  wb2apiStarting = true; // 上锁，覆盖整个启动窗口期
+  wb2apiStartupLog = ''; // 清空上次启动日志
+  try {
+    wb2apiChild = spawn(WB2API_EXE, [], { cwd: WB2API_DIR, windowsHide: true, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动 Go 网关，工作目录固定为 workbuddy 目录
+    const capLog = (buf) => { wb2apiStartupLog = (wb2apiStartupLog + buf.toString('utf8')).slice(-2000); }; // 只保留末尾 2000 字符，防止长输出撑爆内存
+    wb2apiChild.stdout.on('data', capLog); // 缓存标准输出用于失败诊断
+    wb2apiChild.stderr.on('data', capLog); // 缓存错误输出：端口占用、配置损坏的真实原因都在这里
+    wb2apiChild.on('error', (err) => { wb2apiChild = null; wb2apiStartupLog += '\n进程启动异常：' + err.message; }); // 启动异常时清空引用并记录原因
+    wb2apiChild.on('close', (code) => { if (wb2apiChild) wb2apiChild = null; wb2apiStartupLog += '\n[进程退出] code=' + code; }); // 进程退出时清空引用并记录退出码
+    for (let i = 0; i < 40; i++) { // 轮询健康端点，最多约 20 秒
+      await new Promise((r) => setTimeout(r, 500)); // 每次间隔 500 毫秒
+      if (!wb2apiRunning()) break; // 进程已退出说明启动失败，提前结束轮询
+      const health = await wb2apiCall('/healthz', 'GET', null, 1200); // 探测健康端点
+      if (wb2apiHealthy(health)) break; // 健康即启动成功（0 账号时 503 也算存活）
+    }
+    const tail = wb2apiStartupLog.trim().slice(-600); // 取启动日志末尾附进提示
+    if (!wb2apiRunning()) return { ok: false, msg: '网关启动失败（常见原因：7864 端口被占、config.json 损坏）' + (tail ? '\n' + tail : '') }; // 进程不在时给出分层提示并附真实输出
+    return { ok: true, msg: '网关已启动：127.0.0.1:' + wb2apiAddr().port }; // 启动成功
+  } finally {
+    wb2apiStarting = false; // 释放启动互斥锁
+  }
+}); // WorkBuddy 启动处理器结束
+
+ipcMain.handle('wb2api:stop', async () => { // 停止 WorkBuddy 池网关：控制台拉起的按 PID 杀，外部孤儿进程按端口定位后杀
+  if (wb2apiRunning()) { // 控制台自己拉起的进程
+    try { spawnSync('taskkill', ['/PID', String(wb2apiChild.pid), '/T', '/F'], { windowsHide: true }); } catch (e) { /* 进程已退出时忽略 */ } // 递归终止网关及其子进程
+    wb2apiChild = null; // 清空引用
+    return { ok: true, msg: '网关已停止' }; // 返回停止结果
+  }
+  const health = await wb2apiCall('/healthz', 'GET', null, 2000); // 控制台没拉起时探测端口：判断是否有外部孤儿进程
+  if (!wb2apiHealthy(health)) return { ok: true, msg: '网关未运行' }; // 端口无响应：确实没在跑
+  const pid = wb2apiFindPidOnPort(); // 按端口定位孤儿进程 PID
+  try { // 精准终止监听端口的那个进程
+    if (pid) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }); // 有 PID 时按 PID 递归终止
+    else spawnSync('taskkill', ['/IM', 'workbuddy.exe', '/T', '/F'], { windowsHide: true }); // netstat 失败时按镜像名兜底（该二进制名专属本模块，不会误杀其它程序）
+  } catch (e) { /* 进程恰好退出时忽略 */ } // 终止异常忽略
+  return { ok: true, msg: '网关已停止（含外部孤儿进程）' }; // 返回停止结果
+}); // WorkBuddy 停止处理器结束
+
+ipcMain.handle('wb2api:status', async () => { // 查询综合状态：进程、健康、监听地址与账号数（识别外部孤儿进程）
+  const addr = wb2apiAddr(); // 监听地址与端口
+  let running = wb2apiRunning(); // 控制台自己拉起的进程状态
+  if (!running) { // 控制台引用为空：探测端口判断是否存在外部启动的孤儿进程
+    const health = await wb2apiCall('/healthz', 'GET', null, 2500); // 请求健康端点
+    if (wb2apiHealthy(health)) running = true; // 端口有响应：外部孤儿进程也算运行中
+  }
+  const result = { running: running, addr: addr.host + ':' + addr.port, healthy: null, accounts: null, models: 0 }; // 初始化综合状态
+  if (running) { // 进程在跑时进一步探测接口
+    const health = await wb2apiCall('/healthz', 'GET', null, 2500); // 请求健康端点
+    result.healthy = wb2apiHealthy(health); // 记录健康结论（0 账号时 503 也算存活）
+    const models = await wb2apiCall('/v1/models', 'GET', null, 5000); // 请求模型目录
+    if (models.status === 200 && models.data && Array.isArray(models.data.data)) result.models = models.data.data.length; // 统计模型数量
+    const overview = await wb2apiCall('/panel/api/overview', 'GET', null, 8000); // 请求账号概览
+    if (overview.status === 200 && overview.data) { // 概览可用时统计账号数
+      const accounts = overview.data.accounts; // 尝试取出账号列表
+      result.accounts = Array.isArray(accounts) ? accounts.length : (overview.data.total_accounts != null ? overview.data.total_accounts : null); // 兼容两种字段形态
+    }
+  }
+  return result; // 返回综合状态
+}); // WorkBuddy 状态处理器结束
+
+ipcMain.handle('wb2api:query', async (event, route, body) => { // 调用只读端点（模型目录、账号概览、日志等）
+  if (typeof route !== 'string' || !route.startsWith('/')) return { ok: false, msg: '非法路径' }; // 路径必须是字符串且以斜杠开头
+  return wb2apiCall(route, 'GET', undefined, 30000); // 只读端点全部走 GET
+}); // WorkBuddy 只读查询处理器结束
+
+ipcMain.handle('wb2api:action', async (event, route, body) => { // 调用管理端点（账号重载等 POST 操作）
+  if (typeof route !== 'string' || !route.startsWith('/')) return { ok: false, msg: '非法路径' }; // 路径合法性校验
+  return wb2apiCall(route, 'POST', body || {}, 30000); // 管理操作走 POST，超时 30 秒
+}); // WorkBuddy 管理操作处理器结束
+
+ipcMain.handle('wb2api:config:get', async () => { // 读取 WorkBuddy 配置供界面编辑
+  const cfg = wb2apiReadConfig(); // 读取现有配置
+  if (cfg.__corrupt) return cfg; // 损坏标记原样透传，界面据此锁定保存
+  const safe = JSON.parse(JSON.stringify(cfg)); // 深拷贝配置避免改动原对象
+  delete safe.api_key; // 剔除网关密钥：界面不展示也不需要，保存时由主进程从现有文件回填
+  delete safe.auth_dir; // 剔除账号目录路径：避免把本机绝对路径透给渲染层
+  return safe; // 返回可安全进入渲染层的配置
+}); // WorkBuddy 配置读取处理器结束
+
+ipcMain.handle('wb2api:config:save', async (event, cfg) => { // 保存 WorkBuddy 配置，安全关键字段强制锁定
+  const current = wb2apiReadConfig(); // 先读现有配置
+  if (current.__corrupt) return { ok: false, msg: '配置文件已损坏，已拒绝保存以防覆盖丢失；请先手动修复 workbuddy\\config.json（历史备份在 D:\\Programs\\_backup）' }; // 损坏基线下合并会丢字段，直接拒绝保护数据
+  const next = JSON.parse(JSON.stringify(current)); // 以现有配置为底，界面只覆盖白名单字段
+  const editable = cfg && typeof cfg === 'object' ? cfg : {}; // 界面提交的字段集合
+  const allowed = { // 允许界面编辑的字段白名单，其余字段一律保持原值
+    'listen': true, // 监听地址（强制回环校验在下方）
+    'schedule.checkin_enabled': true, // 签到任务开关
+    'schedule.travel_enabled': true, // 猫猫旅行开关
+    'schedule.activity_enabled': true, // 活跃上报开关
+    'schedule.keepalive_enabled': true, // token 保活开关
+    'schedule.growth_enabled': true, // 成长任务开关
+    'pool.max_in_flight': true, // 单账号在途请求上限
+    'pool.breaker_threshold': true, // 连续失败熔断阈值
+    'upstream.timeout_seconds': true, // 上游超时秒数
+  }; // 字段白名单结束
+  for (const dotted of Object.keys(allowed)) { // 遍历白名单字段
+    if (editable[dotted] === undefined) continue; // 界面未提交的字段跳过
+    const parts = dotted.split('.'); // 拆分点分路径
+    let node = next; // 当前层级引用
+    for (let i = 0; i < parts.length - 1; i++) { // 下钻到父层
+      if (!node[parts[i]]) node[parts[i]] = {}; // 父层缺失时创建
+      node = node[parts[i]]; // 进入下一层
+    }
+    node[parts[parts.length - 1]] = editable[dotted]; // 写入白名单字段
+  } // 白名单写入结束
+  if (String(next.listen).indexOf('127.0.0.1') !== 0) return { ok: false, msg: '监听地址必须是 127.0.0.1 开头，已拒绝保存（防止暴露到局域网）' }; // 监听地址硬校验
+  next.api_key = current.api_key; // 网关密钥不允许从界面修改，始终从现有文件回填
+  next.auth_dir = current.auth_dir; // 账号目录路径不允许从界面修改
+  try { wb2apiWriteConfig(next); } catch (e) { return { ok: false, msg: '配置写入失败：' + e.message }; } // 写入失败时返回错误
+  return { ok: true, msg: '配置已保存，重启网关后生效' }; // 返回保存成功
+}); // WorkBuddy 配置保存处理器结束
+
+ipcMain.handle('wb2api:register', async (event, action, target) => { // 注册或卸载 WorkBuddy 桥接模型到 WorkBuddy / DeepSeek Harness
+  if (!['register', 'uninstall'].includes(String(action))) return { ok: false, output: '非法操作' }; // 操作名白名单
+  if (!['workbuddy', 'dsh', 'both'].includes(String(target || 'both'))) return { ok: false, output: '非法目标' }; // 目标白名单
+  const script = path.join(WB2API_DIR, 'register_models.py'); // 拼接注册脚本路径
+  if (!fs.existsSync(script)) return { ok: false, output: '未找到 register_models.py' }; // 脚本缺失时明确报错
+  const args = target === 'both' ? [script, action] : [script, action, '--target', target]; // both 为默认双宿主，其余单目标
+  return new Promise((resolve) => { // 创建 Promise
+    const p = spawn('python', args, { cwd: WB2API_DIR, windowsHide: true, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动注册脚本，工作目录固定
+    let out = ''; // 输出缓冲
+    p.stdout.on('data', (d) => { out += d.toString(); }); // 收集标准输出
+    p.stderr.on('data', (d) => { out += d.toString(); }); // 收集错误输出
+    p.on('error', (err) => resolve({ ok: false, output: '脚本启动失败：' + err.message })); // 启动失败时返回
+    p.on('close', (code) => resolve({ ok: code === 0, output: out.slice(-3000) })); // 退出时返回结果与末尾输出
+  }); // Promise 结束
+}); // WorkBuddy 模型注册处理器结束
+
+ipcMain.handle('wb2api:logs', async (event, limit) => { // 读取面板运行日志，按时间倒序返回指定条数
+  const res = await wb2apiCall('/panel/api/logs?since_seq=0', 'GET', null, 8000); // 请求内存环形日志全量
+  if (res.status !== 200 || !res.data || !Array.isArray(res.data.entries)) return []; // 接口不可用时返回空数组
+  return res.data.entries.slice(-Math.min(Number(limit) || 100, 300)).reverse(); // 取最近条目并倒序
+}); // WorkBuddy 日志读取处理器结束
+
+ipcMain.handle('wb2api:doctor', async () => { // 运行只读诊断脚本，默认不消耗积分
+  const script = path.join(WB2API_DIR, 'doctor.py'); // 拼接诊断脚本路径
+  if (!fs.existsSync(script)) return { ok: false, output: '未找到 doctor.py' }; // 脚本缺失时明确报错
+  return new Promise((resolve) => { // 创建 Promise
+    const p = spawn('python', [script], { cwd: WB2API_DIR, windowsHide: true, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动诊断脚本
+    let out = ''; // 输出缓冲
+    p.stdout.on('data', (d) => { out += d.toString(); }); // 收集标准输出
+    p.stderr.on('data', (d) => { out += d.toString(); }); // 收集错误输出
+    p.on('error', (err) => resolve({ ok: false, output: '诊断启动失败：' + err.message })); // 启动失败时返回
+    p.on('close', (code) => resolve({ ok: code === 0, output: out.slice(-4000) })); // 退出时返回诊断全文
+  }); // Promise 结束
+}); // WorkBuddy 诊断处理器结束
+
+ipcMain.handle('wb2api:openPanel', async () => { // 在控制台内打开网关内置面板，自动注入本机密钥免手动填写
+  if (!wb2apiRunning()) return { ok: false, msg: '网关未启动，请先点「启动」拉起 WorkBuddy 池网关' }; // 未运行直接拒绝，避免打开空白页
+  const health = await wb2apiCall('/healthz', 'GET', null, 2500); // 健康探测确认真的活着
+  if (!wb2apiHealthy(health)) return { ok: false, msg: '网关健康探测失败，请稍后重试或查看诊断' }; // 不健康时拒绝打开
+  const secret = wb2apiAddr().secret; // 读取本机密钥
+  const win = new BrowserWindow({ // 创建独立面板窗口
+    width: 1280, // 设置窗口初始宽度
+    height: 860, // 设置窗口初始高度
+    title: 'WorkBuddy 池 · 内置面板', // 设置窗口标题
+    icon: APP_ICON, // 复用控制台 LOGO 保持视觉一致
+    webPreferences: { contextIsolation: true, nodeIntegration: false } // 面板页面无需预加载脚本，保持默认安全配置
+  }); // 窗口创建结束
+  win.setIcon(APP_ICON); // 显式刷新窗口图标
+  win.loadURL('http://127.0.0.1:' + wb2apiAddr().port + '/panel/'); // 加载内置面板首页
+  win.on('closed', () => { /* 窗口关闭即释放引用，无需处理 */ }); // 关闭时无需特殊处理
+  let keyInjected = false; // 防重入标志：注入后 reload 会再次触发 did-finish-load，必须只 reload 一次，否则无限刷新
+  win.webContents.on('did-finish-load', () => { // 页面加载完成后注入密钥
+    if (keyInjected) return; // reload 后的第二次触发直接跳过，打破注入→刷新→再注入的死循环
+    keyInjected = true; // 先置位再注入，即使注入异常也不回到循环
+    win.webContents.executeJavaScript("localStorage.setItem('wb2api.key', " + JSON.stringify(secret) + ")", true).then(() => { // 写入面板的 api_key 存储键
+      win.webContents.reload(); // 刷新一次让面板读取到密钥（仅此一次）
+    }).catch(() => { /* 注入失败时用户仍可手动填写，不阻断 */ }); // 注入异常兜底
+  }); // 加载完成事件结束
+  return { ok: true, msg: '已打开内置面板，密钥已自动注入' }; // 返回打开结果
+}); // 内置面板处理器结束
+
+// 连接信息：向界面返回 Base URL 与本机密钥，供「连接信息」卡片展示与一键复制
+ipcMain.handle('wb2api:conn', async () => { // 返回 WorkBuddy 网关连接信息
+  const addr = wb2apiAddr(); // 解析监听地址与本机密钥
+  return { ok: true, url: 'http://' + addr.host + ':' + addr.port + '/v1', key: addr.secret, prefix: 'WB2API_' }; // 组装 Base URL、API Key 与模型前缀
+}); // WorkBuddy 连接信息处理器结束
+
+// ==================== 桥接模型对话路由 ====================
+// 设计约定：对话下拉框里的桥接模型带 LOOMYBRIDGE_ / TIANYI_ 前缀，主进程按前缀路由到对应本机网关；
+// 两个桥接服务各自负责剥离前缀、鉴权与上游转发，控制台不接触任何上游密钥。
+
+// 转发网关地址：从模块配置组装 {host, port, secret}，与 loomyAddr 等保持同一结构供 bridgePost 复用
+// gwId 省略时取模块顶层主配置；多网关模块（localmodels）按网关 id 定位对应端口与密钥
+function relayAddr(moduleName, gwId) {
+  const cfg = relayConfig(moduleName); // 读取模块配置（模块名经白名单校验）
+  const gw = gwId ? relayGateways(cfg).find((g) => g.id === gwId) : null; // 按网关 id 查找，找不到时回落主配置
+  const target = gw || cfg; // 兜底：id 未匹配时用主配置，避免地址为空
+  return { host: '127.0.0.1', port: target.port, secret: String(target.local_secret || '') }; // 组装本机监听地址与密钥
+}
+
+function bridgeTarget(model) { // 按模型前缀识别所属桥接服务，返回其本机监听地址与密钥
+  const id = String(model || ''); // 统一转成字符串便于前缀匹配
+  if (id.startsWith('LOOMYBRIDGE_')) return { name: 'Loomy', addr: loomyAddr() }; // Loomy 注册前缀，路由到 19876
+  if (id.startsWith('TIANYI_')) return { name: '天翼', addr: tianyiAddr() }; // 天翼注册前缀，路由到 17900
+  if (id.startsWith('WB2API_')) return { name: 'WorkBuddy', addr: wb2apiAddr(), strip: 'WB2API_' }; // WorkBuddy 注册前缀，路由到 7864，模型名需剥前缀
+  if (id.startsWith('FREellm_')) return { name: 'FreeLLM', addr: relayAddr('freellmiproxy'), strip: 'FREellm_' }; // 转发前缀路由到 3001，网关不识别前缀需剥离
+  if (id.startsWith('R9_')) return { name: '9Router', addr: relayAddr('9routerproxy'), strip: 'R9_' }; // 转发前缀路由到 20127，网关不识别前缀需剥离
+  if (id.startsWith('OMNI_')) return { name: 'OmniRoute', addr: relayAddr('omnirouteproxy'), strip: 'OMNI_' }; // 转发前缀路由到 20229，网关不识别前缀需剥离
+  if (id.startsWith('STRATA_')) return { name: 'Strata', addr: relayAddr('localmodels', 'strata'), strip: 'STRATA_' }; // 本地转发前缀路由到 47831，网关不识别前缀需剥离
+  if (id.startsWith('MAYA_')) return { name: 'Maya', addr: relayAddr('localmodels', 'maya'), strip: 'MAYA_' }; // 本地转发前缀路由到 8080，网关不识别前缀需剥离
+  return null; // 其它模型不属于桥接，交由主网关处理
+} // 桥接目标识别结束
+
+function bridgePost(addr, body, timeoutMs, strip) { // 向桥接网关发起非流式对话请求，返回状态与文本
+  return new Promise((resolve) => { // 创建 Promise
+    const payload = Buffer.from(JSON.stringify(Object.assign({}, body, { stream: false, model: strip ? String(body.model || '').replace(strip, '') : body.model }))); // 剥前缀后强制非流式并序列化请求体
+    const headers = { 'Authorization': 'Bearer ' + addr.secret, 'Content-Type': 'application/json', 'Content-Length': payload.length }; // 带本地密钥的请求头
+    const req = http.request({ host: addr.host, port: addr.port, path: '/v1/chat/completions', method: 'POST', headers: headers }, (res) => { // 发起 POST 请求
+      let text = ''; // 响应缓冲
+      res.on('data', (chunk) => { text += chunk; }); // 拼接响应内容
+      res.on('end', () => resolve({ status: res.statusCode, text: text })); // 响应结束时返回结果
+    }); // 请求创建结束
+    req.on('error', (err) => resolve({ status: 0, text: '桥接网关请求失败：' + err.message })); // 网络错误时返回中文错误
+    req.setTimeout(Number(timeoutMs) || 120000, () => req.destroy(new Error('桥接网关请求超时'))); // 设置超时避免界面无限等待
+    req.write(payload); // 写入请求体
+    req.end(); // 结束请求
+  }); // Promise 结束
+} // 桥接非流式请求结束
+
+ipcMain.handle('bridge:models', async () => { // 列出当前已运行桥接服务的白名单模型，供对话下拉框合并显示
+  const models = []; // 初始化结果数组
+  if (loomyRunning()) { // Loomy 桥接进程在跑才查询
+    const health = await loomyCall('/health', 'GET', null, 1500); // 健康检查
+    if (health.status === 200) { // 健康才拉目录
+      const res = await loomyCall('/v1/models', 'GET', undefined, 3000); // 请求 Loomy 模型目录
+      if (res.status === 200 && res.data && Array.isArray(res.data.data)) { // 目录有效
+        for (const m of res.data.data) { // 遍历模型
+          if (!m || !m.id) continue; // 跳过无效项
+          models.push({ id: 'LOOMYBRIDGE_' + m.id, name: 'Loomy·' + (m.name || m.id), source: 'loomy' }); // 转成注册 ID 形式
+        } // 遍历结束
+      } // 目录处理结束
+    } // 健康分支结束
+  } // Loomy 分支结束
+  if (tianyiRunning()) { // 天翼桥接进程在跑才查询
+    const health = await tianyiCall('/health', 'GET', null, 1500); // 健康检查
+    if (health.status === 200) { // 健康才拉目录
+      const res = await tianyiCall('/v1/models', 'GET', undefined, 3000); // 请求天翼模型目录
+      if (res.status === 200 && res.data && Array.isArray(res.data.data)) { // 目录有效
+        for (const m of res.data.data) { // 遍历模型
+          if (!m || !m.id) continue; // 跳过无效项
+          models.push({ id: 'TIANYI_' + m.id, name: '天翼·' + (m.name || m.id), source: 'tianyi', subscribed: m.subscribed !== false }); // 转成注册 ID 形式并透传订阅状态
+        } // 遍历结束
+      } // 目录处理结束
+    } // 健康分支结束
+  } // 天翼分支结束
+  if (wb2apiRunning()) { // WorkBuddy 池进程在跑才查询
+    const health = await wb2apiCall('/healthz', 'GET', null, 1500); // 健康检查
+    if (wb2apiHealthy(health)) { // 健康才拉目录（0 账号时 503 也算存活）
+      const res = await wb2apiCall('/v1/models', 'GET', undefined, 3000); // 请求 WorkBuddy 模型目录
+      if (res.status === 200 && res.data && Array.isArray(res.data.data)) { // 目录有效
+        const seenWb = new Set(); // 裸名去重集合：同名模型多域或多档只收录一次
+        for (const m of res.data.data) { // 遍历模型
+          if (!m || !m.id) continue; // 跳过无效项
+          const bare = String(m.id).replace(/^(cn:|global:)/, ''); // 剥掉域前缀取裸名，与注册侧口径一致，网关实测接受裸名直发
+          if (!bare || seenWb.has(bare)) continue; // 空名或重复裸名跳过
+          seenWb.add(bare); // 记录已收录裸名
+          models.push({ id: 'WB2API_' + bare, name: 'WorkBuddy·' + (m.name || bare), source: 'wb2api' }); // 转成注册 ID 形式
+        } // 遍历结束
+      } // 目录处理结束
+    } // 健康分支结束
+  } // WorkBuddy 分支结束
+  for (const moduleName of RELAY_MODULES) { // 遍历各转发模块，目录在线才合并进下拉框
+    try { // 单个转发模块异常不影响其余桥接
+      const cfg = relayConfig(moduleName); // 读取模块配置
+      for (const gw of relayGateways(cfg)) { // 逐网关处理（localmodels 含 Strata/Maya 两个，单网关模块只有一项）
+        const list = await relayFetchModels(gw); // 拉取该网关模型目录，离线或超时返回空数组
+        if (!list.length) continue; // 网关未运行或目录为空时跳过该网关
+        const usable = relayUsableList(moduleName, gw); // 读取实测可用白名单，缺失时返回 null 表示不过滤
+        for (const m of list) { // 遍历目录模型
+          if (!m || !m.id) continue; // 跳过无效项
+          if (usable && !usable.includes(m.id)) continue; // 不在实测可用白名单的模型不进对话下拉框
+          models.push({ id: gw.prefix + m.id, name: (gw.display_name || cfg.display_name) + '·' + (m.name || m.id), source: moduleName }); // 带该网关路由前缀，发送时按前缀路由并剥离
+        } // 单网关模型遍历结束
+      } // 网关遍历结束
+    } catch (e) { /* 转发模块读取失败时忽略，保证其余桥接模型照常显示 */ } // 异常容错
+  } // 转发模块遍历结束
+  return { ok: true, models: models }; // 返回合并后的桥接模型
+}); // 桥接模型列表处理器结束
+
+ipcMain.handle('bridge:chat', async (event, body) => { // 非流式桥接对话：按模型前缀路由，非桥接模型交回主网关
+  const target = bridgeTarget(body && body.model); // 识别桥接目标
+  if (!target) return { status: 400, text: '模型 ' + String((body && body.model) || '') + ' 不是桥接模型，请使用主网关对话' }; // 非桥接模型拒绝
+  return bridgePost(target.addr, body, 120000, target.strip); // 调用对应桥接网关，WorkBuddy 需剥前缀
+}); // 桥接非流式对话处理器结束
+
+ipcMain.handle('bridge:stream', async (event, body) => { // 流式桥接对话：按模型前缀路由并复用现有流式推送通道
+  return new Promise((resolve) => { // 创建 Promise
+    const target = bridgeTarget(body && body.model); // 识别桥接目标
+    if (!target) { // 非桥接模型
+      send(event.sender, 'gateway:stream:chunk', '模型不属于桥接，请使用主网关流式对话\n'); // 推送错误提示
+      resolve({ ok: false }); // 结束
+      return; // 提前返回
+    } // 非桥接处理结束
+    const data = JSON.stringify(Object.assign({}, body, { stream: true, model: target.strip ? String(body.model || '').replace(target.strip, '') : body.model })); // 剥前缀后强制流式并序列化请求体
+    let sseBuf = ''; // SSE 行缓冲
+    const pump = (text) => { // 定义 SSE 解析推送函数
+      sseBuf += text; // 追加到缓冲
+      let idx; // 换行位置占位
+      while ((idx = sseBuf.indexOf(String.fromCharCode(10))) >= 0) { // 逐行处理
+        const line = sseBuf.slice(0, idx).trim(); // 取出一行
+        sseBuf = sseBuf.slice(idx + 1); // 移除已处理行
+        if (!line.startsWith('data:')) continue; // 非 data 行跳过
+        const payload = line.slice(5).trim(); // 取 data 载荷
+        if (payload === '[DONE]') continue; // 结束哨兵跳过
+        try { // 尝试解析 JSON
+          const obj = JSON.parse(payload); // 解析分片
+          const delta = obj.choices && obj.choices[0] && obj.choices[0].delta; // 取增量
+          if (delta && typeof delta.content === 'string' && delta.content) { // 有文本增量时
+            send(event.sender, 'gateway:stream:chunk', delta.content); // 复用既有频道逐字渲染
+          } // 文本增量结束
+        } catch (e) { /* 非 JSON 分片忽略 */ } // 解析失败忽略
+      } // 逐行结束
+    }; // 解析函数结束
+    const headers = { 'Authorization': 'Bearer ' + target.addr.secret, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }; // 带本地密钥的请求头
+    const req = http.request({ host: target.addr.host, port: target.addr.port, path: '/v1/chat/completions', method: 'POST', headers: headers }, (res) => { // 发起流式请求
+      res.on('data', (chunk) => pump(chunk.toString('utf8'))); // 收到数据块时解析并推送
+      res.on('end', () => { pump(String.fromCharCode(10)); resolve({ ok: res.statusCode === 200 }); }); // 响应结束时冲刷缓冲并完成
+    }); // 请求创建结束
+    req.on('error', (err) => { send(event.sender, 'gateway:stream:chunk', '桥接流式请求失败：' + err.message + '\n'); resolve({ ok: false }); }); // 网络错误时推送提示
+    req.setTimeout(180000, () => req.destroy(new Error('桥接流式请求超时'))); // 最长等待 3 分钟
+    req.write(data); // 写入请求体
+    req.end(); // 结束请求
+  }); // Promise 结束
+}); // 桥接流式对话处理器结束
+
+
+// ==================== 三个模型转发网关桥接（freellmapi / 9router / OmniRoute）====================
+// 设计约定：三个网关项目保持独立，本段只负责启停进程、探测状态、调用注册脚本；
+// IPC 通道统一用 relay: 前缀 + 模块名参数，避免与 loomy:/tianyi: 等既有通道冲突。
+const RELAY_MODULES = ['freellmiproxy', '9routerproxy', 'omnirouteproxy', 'localmodels']; // 支持的桥接模块名白名单，拒绝越权访问（localmodels 含 Strata/Maya 两个本机网关）
+const PYTHON_BIN = process.env.RELAY_PYTHON || 'python'; // 注册脚本使用的 Python 解释器，可用环境变量覆盖
+
+// 读取模块配置：只从固定的三个模块目录读，杜绝路径穿越
+function relayConfig(moduleName) {
+  if (!RELAY_MODULES.includes(moduleName)) throw new Error('未知桥接模块：' + moduleName); // 白名单校验
+  const cfgPath = path.join(ROOT, moduleName, 'config.json'); // 拼接模块配置路径
+  return JSON.parse(fs.readFileSync(cfgPath, 'utf8').replace(/^\uFEFF/, '')); // 解析配置并兼容 BOM
+}
+
+// 取模块的网关列表：config 带 gateways 数组（多网关模块）时返回它，单网关模块把顶层配置包成单元素数组
+function relayGateways(cfg) {
+  return Array.isArray(cfg.gateways) && cfg.gateways.length ? cfg.gateways.map((gw) => Object.assign({}, cfg, gw)) : [cfg]; // 网关级字段覆盖模块级字段
+}
+
+// 探测单个网关是否在线：GET /v1/models，返回在线状态与模型数
+function relayProbeOne(cfg) {
+  return new Promise((resolve) => { // 用 Promise 封装 HTTP 请求
+    const headers = { 'Authorization': 'Bearer ' + (cfg.local_secret || '') }; // 带本地密钥的请求头
+    const req = http.get({ host: '127.0.0.1', port: cfg.port, path: '/v1/models', headers: headers }, (res) => { // 发起 GET
+      let buf = ''; // 响应缓冲
+      res.on('data', (chunk) => { buf += chunk.toString('utf8'); }); // 累积响应
+      res.on('end', () => { // 响应结束
+        // 端口能响应但没有模型（如 Strata 外壳已起、模型未加载）时，要说成「在线未加载」而不是「离线」
+        const up = res.statusCode === 200; // 只要 HTTP 通了就算服务在跑
+        try { const data = JSON.parse(buf); const n = (data.data || []).length; resolve({ online: up, models: n, loaded: up && n > 0 }); } // 解析模型数，loaded 表示真的可对话
+        catch (e) { resolve({ online: up, models: 0, loaded: false }); } // 解析失败时按状态码判断可达性
+      }); // 响应结束处理
+    }); // 请求创建
+    req.on('error', () => resolve({ online: false, models: 0, loaded: false })); // 网络错误即离线
+    req.setTimeout(4000, () => req.destroy(new Error('探测超时'))); // 4 秒超时，避免界面卡死
+  }); // Promise 结束
+}
+
+// 探测模块全部网关：全部在线才算在线，模型数为各网关之和，parts 带每个网关的明细
+function relayProbe(cfg) {
+  const gws = relayGateways(cfg); // 取网关列表（单网关模块只有一项，行为与旧版一致）
+  return Promise.all(gws.map((gw) => relayProbeOne(gw))).then((parts) => ({ // 并行探测所有网关
+    online: parts.every((p) => p.online), // 全部网关在线才算模块在线
+    models: parts.reduce((sum, p) => sum + p.models, 0), // 模型数为各网关之和
+    // 每个网关的在线明细：新增 loaded 字段区分「服务在跑但没加载模型」
+    parts: gws.map((gw, i) => ({ id: gw.id || '', name: gw.display_name || cfg.display_name, port: gw.port, online: parts[i].online, models: parts[i].models, loaded: parts[i].loaded === true })), // 在线与已加载分开表达
+  })); // Promise 结束
+}
+
+// 拉取转发网关完整模型目录：与 relayProbe 同一请求，但返回 data 数组供对话下拉框合并
+function relayFetchModels(cfg) {
+  return new Promise((resolve) => { // 用 Promise 封装 HTTP 请求
+    const headers = { 'Authorization': 'Bearer ' + (cfg.local_secret || '') }; // 带本地密钥的请求头
+    const req = http.get({ host: '127.0.0.1', port: cfg.port, path: '/v1/models', headers: headers }, (res) => { // 发起 GET
+      let buf = ''; // 响应缓冲
+      res.on('data', (chunk) => { buf += chunk.toString('utf8'); }); // 累积响应
+      res.on('end', () => { // 响应结束
+        try { const data = JSON.parse(buf); resolve(res.statusCode === 200 && Array.isArray(data.data) ? data.data : []); } // 成功时返回模型数组
+        catch (e) { resolve([]); } // 解析失败按空目录处理
+      }); // 响应结束处理
+    }); // 请求创建
+    req.on('error', () => resolve([])); // 网络错误按离线返回空数组
+    req.setTimeout(4000, () => req.destroy()); // 4 秒超时，超时后走 error 分支返回空
+  }); // Promise 结束
+}
+
+// 读取模块的实测可用白名单（usable-models.json）：返回模型 id 数组；文件缺失或损坏时返回 null 表示不过滤
+function relayUsableList(moduleName, cfg) {
+  try { // 白名单读取失败不能影响主流程
+    const file = path.join(ROOT, moduleName, cfg.usable_file || 'usable-models.json'); // 拼接白名单文件路径（固定模块目录，无穿越风险）
+    if (!fs.existsSync(file)) return null; // 没有白名单时不过滤
+    const arr = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, '')); // 解析并兼容 BOM
+    return Array.isArray(arr) ? arr : null; // 结构不对时按不过滤处理
+  } catch (e) { return null; } // 读取异常时按不过滤处理
+}
+
+// 启动桥接网关：按配置逐个网关 spawn 启动命令，多网关模块（localmodels）一次拉起全部
+ipcMain.handle('relay:start', async (event, moduleName) => { // 启动指定模块对应的网关
+  const cfg = relayConfig(moduleName); // 读取模块配置
+  const gws = relayGateways(cfg); // 取网关列表（单网关模块只有一项）
+  const held = relayChildren[moduleName]; // 取已持有的子进程数组
+  if (held && held.length) { // 已有子进程
+    const probe = await relayProbe(cfg); // 先探测是否真的在线
+    if (probe.online) return { ok: true, msg: '网关已在运行', ...probe }; // 已在线则直接返回
+  } // 已有进程检查结束
+  const children = []; // 本次启动的子进程列表（多网关各一个）
+  const skipped = []; // 没有启动命令的网关名，仅作提示
+  for (const gw of gws) { // 逐个网关启动
+    if (!Array.isArray(gw.start_cmd) || !gw.start_cmd.length) { skipped.push(gw.display_name || gw.id || '未知网关'); continue; } // 无启动命令的网关跳过
+    const [cmd, ...args] = gw.start_cmd; // 拆出命令与参数
+    // Windows 上 npm/pnpm/cmd 实际是批处理，必须走 shell 才能 spawn，否则报 ENOENT/EINVAL
+    const useShell = process.platform === 'win32'; // 仅在 Windows 启用 shell 解析
+    const child = spawn(cmd, args, { cwd: gw.gateway_dir, windowsHide: true, shell: useShell, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 启动子进程，工作目录为该网关项目根
+    children.push(child); // 记入本次启动列表
+    child.on('error', (err) => { const arr = relayChildren[moduleName]; if (arr) { const i = arr.indexOf(child); if (i >= 0) arr.splice(i, 1); } console.error('[relay:' + moduleName + '] 启动异常：' + err.message); }); // 启动异常时从列表移除
+    child.on('close', () => { const arr = relayChildren[moduleName]; if (arr) { const i = arr.indexOf(child); if (i >= 0) arr.splice(i, 1); } }); // 进程退出时从列表移除
+  } // 网关遍历结束
+  relayChildren[moduleName] = children; // 保存引用供停止与退出清理（数组：多网关各一个子进程）
+  if (children.length) spawnedAnyChild = true; // 标记本实例启动过子进程
+  const firstPort = gws.find((gw) => Array.isArray(gw.start_cmd) && gw.start_cmd.length) ? (gws.find((gw) => Array.isArray(gw.start_cmd) && gw.start_cmd.length).port) : gws[0].port; // 超时提示用的主端口
+  for (let i = 0; i < 40; i++) { // 轮询等待端口在线，最多 40 秒（OmniRoute 编译较慢）
+    await new Promise((r) => setTimeout(r, 1000)); // 每秒探测一次
+    const probe = await relayProbe(cfg); // 探测全部网关状态
+    if (probe.online) { // 全部在线即成功
+      const note = skipped.length ? '（' + skipped.join('、') + ' 无启动命令，跳过）' : ''; // 无启动命令网关的说明
+      return { ok: true, msg: '网关启动成功' + note, ...probe }; // 在线即返回成功（设置网址由单独的「设置」按钮打开）
+    } // 成功分支结束
+  } // 轮询结束
+  return { ok: false, msg: '网关启动超时，请检查日志或端口 ' + firstPort }; // 超时提示
+}); // 启动处理器结束
+
+// 停止桥接网关：按 PID 递归终止每个子进程的整棵进程树
+ipcMain.handle('relay:stop', async (event, moduleName) => { // 停止指定模块对应的网关
+  const children = relayChildren[moduleName] || []; // 取子进程数组（多网关各一个）
+  for (const child of children) { // 逐个终止
+    if (child && child.pid) { try { spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }); } catch (e) {} } // 递归终止进程树
+  } // 遍历结束
+  relayChildren[moduleName] = null; // 清空引用
+  return { ok: true, msg: children.length ? '已发送停止指令' : '没有由本控制台启动的子进程（外部启动的网关请在对应应用内关闭）' }; // 返回结果
+}); // 停止处理器结束
+
+// 查询桥接状态：进程引用 + 端口探测 + 端口与前缀信息
+ipcMain.handle('relay:status', async (event, moduleName) => { // 查询指定模块网关状态
+  const cfg = relayConfig(moduleName); // 读取配置
+  const probe = await relayProbe(cfg); // 探测全部网关端口
+  return { ok: true, module: moduleName, ...probe, port: cfg.port, prefix: cfg.prefix, displayName: cfg.display_name, spawned: !!(relayChildren[moduleName] || []).length }; // 返回综合状态（spawned 按子进程数组判断）
+}); // 状态处理器结束
+
+// 注册或卸载桥接模型：spawnSync 调用模块的 register.py
+ipcMain.handle('relay:register', async (event, moduleName, action, target) => { // action=register|uninstall，target=dsh|workbuddy
+  relayConfig(moduleName); // 先校验模块名合法性
+  const script = path.join(ROOT, moduleName, 'register.py'); // 注册脚本路径
+  if (!fs.existsSync(script)) return { ok: false, msg: '缺少注册脚本：' + script }; // 脚本缺失提示
+  const result = spawnSync(PYTHON_BIN, [script, action, '--target', target], { cwd: path.join(ROOT, moduleName), encoding: 'utf8', env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }) }); // 同步运行注册脚本
+  const out = (result.stdout || '') + (result.stderr || ''); // 合并输出
+  if (result.status === 0) return { ok: true, msg: out.trim().slice(-600) || '操作完成' }; // 成功返回末尾摘要
+  return { ok: false, msg: (out.trim().slice(-600) || '脚本执行失败') + '（退出码 ' + result.status + '）' }; // 失败返回错误摘要
+}); // 注册处理器结束
+
+// 列出指定转发模块（含多网关模块）的模型目录：按网关分组返回，附带是否已注册到宿主的标记
+ipcMain.handle('relay:models', async (event, moduleName) => { // 供「本地模型」板块等界面展示目录用
+  const cfg = relayConfig(moduleName); // 读取模块配置（白名单校验模块名）
+  const gws = relayGateways(cfg); // 取网关列表（单网关模块只有一项）
+  const models = []; // 汇总结果
+  for (const gw of gws) { // 逐网关拉目录
+    const list = await relayFetchModels(gw); // 拉取该网关模型目录，离线返回空数组
+    if (!list.length) continue; // 离线或空目录跳过
+    const usable = relayUsableList(moduleName, gw); // 读取实测可用白名单，缺失时不过滤
+    // 注册 ID 是否带前缀由 use_prefix 决定，必须与注册脚本保持同一口径，否则界面显示与宿主实际条目不一致
+    const idPrefix = gw.use_prefix ? String(gw.prefix || '') : ''; // 只有启用前缀时才拼前缀
+    for (const m of list) { // 遍历目录模型
+      if (!m || !m.id) continue; // 跳过无效项
+      if (usable && !usable.includes(m.id)) continue; // 不在实测可用白名单的模型不展示
+      models.push({ id: idPrefix + m.id, rawId: m.id, name: m.name || m.id, gateway: gw.id || '', online: true }); // 记录实际注册 ID 与原始 ID
+    } // 遍历结束
+  } // 网关遍历结束
+  // 读取宿主侧已注册条目，标记哪些模型已经注册，供界面区分
+  const registered = new Set(); // 已注册 ID 集合
+  try { // 宿主配置缺失时不影响目录展示
+    const dshPatch = path.join(require('os').homedir(), '.dsh', 'profiles', 'desktop', 'cordis.patch.yml'); // DSH 新版配置路径（需要时才引入 os，避免干扰启动时序）
+    if (fs.existsSync(dshPatch)) { // 文件存在才解析
+      const text = fs.readFileSync(dshPatch, 'utf8'); // 读取文本
+      // 逐个 provider 提取 models[].id，只认结构化字段，避免模型名出现在说明文字里被误判为已注册
+      const re = /^\s*-\s*id:\s*llm-pi-ai\s*$/m; // 定位 llm-pi-ai 条目起始
+      const startIdx = re.test(text) ? text.search(re) : -1; // 条目起始下标，未找到为 -1
+      const scope = startIdx >= 0 ? text.slice(startIdx) : text; // 只在该条目范围内扫描
+      const idRe = /^\s*-\s*id:\s*["']?([A-Za-z0-9._\-]+)["']?\s*$/gm; // 匹配 models 数组里的 id 行
+      let mm; // 正则匹配结果
+      while ((mm = idRe.exec(scope)) !== null) { if (mm[1] !== 'llm-pi-ai') registered.add(mm[1]); } // 收集模型 ID，跳过插件自身 id
+    } // 存在分支结束
+  } catch (e) { /* 解析失败视为未注册 */ }
+  return { ok: true, module: moduleName, models: models.map((m) => Object.assign({}, m, { registered: registered.has(m.id) })) }; // 返回带注册标记的目录
+}); // 目录接口结束
+
+// 读取本地模型模块配置的只读视图：端口、前缀、脱敏密钥与启动命令，绝不回传密钥本体
+ipcMain.handle('local:config', async () => { // 供「本地模型」板块配置子页展示
+  const cfg = relayConfig('localmodels'); // 固定读取 localmodels 模块
+  const mask = (s) => { const t = String(s || ''); return t ? ('已设置（' + t.slice(0, 4) + '…' + t.slice(-4) + '）') : '未设置'; }; // 脱敏函数：只露首尾各四位
+  return { ok: true, module: cfg.module, displayName: cfg.display_name, port: cfg.port, prefix: cfg.prefix, gateways: relayGateways(cfg).map((g) => ({ id: g.id, display_name: g.display_name, port: g.port, prefix: g.prefix, credential_ref: g.credential_ref, secretMasked: mask(g.local_secret), start_cmd: g.start_cmd || [], gateway_dir: g.gateway_dir })) }; // 返回脱敏配置
+}); // 只读配置接口结束
+
+// 打开网关设置网址：单独按钮触发；网关未启动时提示先启动
+ipcMain.handle('relay:openDashboard', async (event, moduleName) => { // 打开指定网关的设置页面
+  const cfg = relayConfig(moduleName); // 读取模块配置（校验模块名）
+  const dashUrl = cfg.dashboard_url; // 设置网址（config 配置）
+  if (!dashUrl) return { ok: false, msg: '该网关未配置 dashboard_url' }; // 未配置时明确提示
+  // 网关未运行时也允许打开（用户可能想先看设置页），但给出提示
+  const probe = await relayProbe(cfg); // 探测网关是否在线
+  if (!probe.online) return { ok: true, msg: '已打开设置页（网关未启动，配置后请点启动）', ...probe }; // 未启动也打开，仅提示
+  try { spawn('cmd', ['/c', 'start', '""', dashUrl], { windowsHide: true, shell: true }); } catch (e) {} // Windows 默认浏览器打开设置页，失败静默
+  return { ok: true, msg: '已打开设置页', ...probe }; // 返回结果
+}); // 打开设置页处理器结束
+
+// 连接信息：返回指定转发网关的 Base URL 与本地密钥，供「连接信息」卡片展示与一键复制
+// gwId 用于多网关模块（localmodels 的 strata/maya），单网关模块忽略该参数
+ipcMain.handle('relay:conn', async (event, moduleName, gwId) => { // 返回指定模块网关连接信息
+  const cfg = relayConfig(moduleName); // 读取模块配置（白名单校验模块名）
+  const addr = relayAddr(moduleName, gwId); // 按网关 id 定位端口与本机密钥，密钥只存在主进程内存中
+  return { ok: true, url: 'http://127.0.0.1:' + addr.port + '/v1', key: addr.secret, prefix: cfg.prefix, displayName: cfg.display_name }; // 组装 Base URL、API Key 与模型前缀
+}); // 转发网关连接信息处理器结束
+
+// 系统剪贴板：渲染层复制走主进程 clipboard，不依赖页面用户手势，后台派发的点击也能复制成功
+ipcMain.handle('clipboard:write', async (event, text) => { // 把文本写入系统剪贴板
+  clipboard.writeText(String(text == null ? '' : text)); // 写入剪贴板，null 统一转空串
+  return { ok: true }; // 返回成功供渲染层切换按钮反馈
+}); // 剪贴板写入处理器结束

@@ -1,0 +1,15 @@
+[
+  "auto",
+  "fusion",
+  "claude-opus-4-5",
+  "claude-sonnet-4-5",
+  "claude-haiku-4-5",
+  "nemotron-3.5-super-vl",
+  "nemotron-3-ultra-550b",
+  "kilo-auto",
+  "free-router",
+  "nemotron-3.5-lightning",
+  "nemotron-3-nano-omni-reasoning",
+  "llama-3-2-3b-instruct-q4-k-m",
+  "llama-3-stheno-8b-v3.2"
+]

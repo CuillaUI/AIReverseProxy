@@ -1,0 +1,7 @@
+{
+  "project": "loomy-bridge",
+  "version": "0.18",
+  "created": "2026-12-03",
+  "updated": "2026-12-05",
+  "note": "0.80：修正全局备份根目录写法——原代码/文档误写为 D:\\Programs_backup（下划线在 Programs 之后），统一改为 D:\\Programs\\_backup 并迁移历史备份，脚本与文档同步更正。原记录：受控版本地网关 + Electron 图形控制台。0.15：监听端口由 17890 改为 19876，避开 M78 加速器 mihomo 的独占绑定（WinError 10013），同步重新注册 WorkBuddy 与 DSH 模型；0.14：DSH 重新生成 settings.yaml 时注册脚本强制写 Cordis 补丁，避免模型写进 DSH 不读取的运行时导出文件；0.13：所有入站端点先剥离 LOOMYBRIDGE_ 前缀再做白名单校验并转发上游，修复宿主注册模型执行任务 400；0.12：卸载时整块删除自建的 llm-pi-ai 条目，三处配置均逐字节还原；0.11：适配 DSH 新版 profile 配置（Cordis 补丁）并支持网关离线时回落模型目录缓存；0.10：修复长密钥被 PyYAML 序列化为多行并追加 ... 导致 DSH 凭据多文档启动失败；0.06：gui.bat 改用 start 启动 Electron 后立即 exit，黑框自动关闭；GUI 窗口常驻可见。"
+}

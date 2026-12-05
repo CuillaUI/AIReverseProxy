@@ -1,0 +1,32 @@
+{
+  "_说明": "本文件为脱敏配置模板，复制为 config.json 后按本机情况填写；真实 config.json 已被 .gitignore 排除",
+  "module": "omnirouteproxy",
+  "display_name": "OmniRoute",
+  "gateway_dir": "D:\\Programs\\<网关项目目录>",
+  "start_cmd": [
+    "pnpm",
+    "dev"
+  ],
+  "port": 20229,
+  "dashboard_url": "http://127.0.0.1:<端口>",
+  "local_secret": "<本机随机密钥，运行 register.py 前自行生成 48 位十六进制>",
+  "prefix": "OMNI_",
+  "use_prefix": false,
+  "usable_file": "usable-models.json",
+  "dsh_provider_id": "omnirouteproxy",
+  "credential_ref": "<宿主凭据引用名>",
+  "_字段说明": {
+    "module": "模块标识，与目录名一致",
+    "display_name": "控制台中显示的中文名称",
+    "gateway_dir": "被对接的独立网关项目在本机的绝对路径",
+    "start_cmd": "启动外部网关的命令与参数数组",
+    "port": "外部网关监听端口",
+    "dashboard_url": "外部网关自带面板地址",
+    "local_secret": "本模块与外部网关之间的本机共享密钥",
+    "prefix": "注册到宿主时使用的模型名前缀",
+    "use_prefix": "是否在转发时保留前缀",
+    "usable_file": "实测可用模型白名单文件名",
+    "dsh_provider_id": "写入 DeepSeek Harness 的 provider 标识",
+    "credential_ref": "写入宿主配置时引用的凭据名"
+  }
+}

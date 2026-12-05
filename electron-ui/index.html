@@ -38,6 +38,7 @@ body.nav-collapsed #tabIndicator { display: none; } /* 收起后不显示液态�
 label { width: 190px; color: #555; flex-shrink: 0; } /* 设置标签宽度与颜色 */
 input[type=text],input[type=number],textarea,select { flex: 1; padding: 6px 8px; border: 1px solid #d0d4da; border-radius: 6px; font: inherit; } /* 设置输入框样式 */
 input[type=checkbox] { width: 16px; height: 16px; } /* 设置复选框样式 */
+.conn-input { font-family: Consolas, Menlo, monospace; font-size: 12.5px; letter-spacing: .3px; } /* 连接信息输入框等宽字体，便于核对密钥 */
 pre { background: rgba(244,246,248,.92); border: 1px solid #e3e6ea; border-radius: 8px; padding: 12px; min-height: 120px; max-height: 320px; overflow: auto; white-space: pre-wrap; } /* 设置日志显示区域样式 */
 .hidden { display: none; } /* 设置隐藏元素的样式 */
 section { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; } /* 各面板占满右侧区域并在自身内部滚动 */
@@ -100,6 +101,63 @@ section { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; } /* 各�
 .dock button:hover::before { opacity: 1; transform: translateX(-50%) translateY(0); } /* 显示当前图标名称 */
 .dock button:hover + button, .dock button:has(+ button:hover) { transform: translateY(-3px) scale(1.08); } /* 相邻图标跟随放大 */
 .dock button.active { background: rgba(24,95,165,.16); color: #185FA5; } /* 停靠栏当前页图标高亮 */
+
+/* ==================== Loomy 桥接面板样式 ==================== */
+.lb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12px; background: #f3f4f6; color: #6b7280; } /* 状态胶囊基础样式 */
+.lb-chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; } /* 胶囊前的圆形状态点 */
+.lb-chip.on { background: #eaf7ee; color: #16a34a; } /* 运行中：绿色 */
+.lb-chip.off { background: #fdecec; color: #dc2626; } /* 已停止：红色 */
+.lb-chip.wait { background: #fff7e6; color: #d97706; } /* 启动中：橙色 */
+.lb-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; } /* 三列指标卡网格 */
+.lb-stat { margin-bottom: 0; padding: 14px 16px; } /* 指标卡去掉默认底边距并收紧内边距 */
+.lb-stat-label { font-size: 12px; color: #6b7280; } /* 指标卡标签 */
+.lb-stat-value { font-size: 26px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; } /* 指标卡数值，等宽数字避免跳动 */
+.lb-seg, .gw-seg { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 999px; background: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.9); backdrop-filter: blur(14px); box-shadow: 0 6px 18px rgba(30,60,110,.06); width: fit-content; max-width: 100%; overflow-x: auto; } /* 分段子标签容器，玻璃胶囊风格与左栏呼应；网关控制与 Loomy 面板共用 */
+.lb-seg button, .gw-seg button { border: 0; background: transparent; border-radius: 999px; padding: 7px 18px; font-size: 13px; color: #444; white-space: nowrap; transition: color .2s, background .25s, box-shadow .25s; } /* 分段按钮基础样式 */
+.lb-seg button:hover, .gw-seg button:hover { color: #185FA5; } /* 悬停高亮 */
+.lb-seg button.active, .gw-seg button.active { background: linear-gradient(135deg,#fff,rgba(185,215,255,.75)); color: #0b57d0; font-weight: 600; box-shadow: 0 6px 16px rgba(40,90,160,.16); } /* 选中项用亮玻璃胶囊承载 */
+.lb-page, .gw-page { display: none; } /* 子页默认隐藏 */
+.lb-page.active, .gw-page.active { display: block; animation: lb-in .28s cubic-bezier(.2,.9,.3,1); } /* 当前子页显示并带轻微上浮入场 */@keyframes lb-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } } /* 入场动画：淡入 + 上移 */
+.lb-model-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; } /* 模型两列网格 */
+.lb-model-item { border: 1px solid #e3e6ea; border-radius: 10px; padding: 12px 14px; background: rgba(248,250,252,.8); transition: border-color .2s, transform .2s; } /* 模型条目卡片 */
+.lb-model-item:hover { border-color: #b9d4f5; transform: translateY(-2px); } /* 悬停轻微上浮 */
+.lb-model-id { font-weight: 600; font-size: 13px; word-break: break-all; } /* 模型 ID */
+.lb-model-name { color: #6b7280; font-size: 12px; margin-top: 2px; } /* 模型显示名 */
+.lb-model-meta { margin-top: 8px; font-size: 11px; color: #9ca3af; } /* 模型元信息 */
+.lb-cfg-gw { border: 1px solid #e3e6ea; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: rgba(248,250,252,.6); } /* 本地模型配置子页：单个网关的只读信息区块 */
+.lb-cfg-gw-head { font-weight: 600; font-size: 13px; color: #185FA5; margin-bottom: 8px; } /* 网关区块标题 */
+.lb-tag { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #eef2ff; color: #4338ca; font-size: 11px; margin-right: 6px; } /* 能力小标签 */
+.lb-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; } /* 积分三列网格 */
+.lb-point { background: rgba(244,246,248,.9); border: 1px solid #e3e6ea; border-radius: 10px; padding: 14px; } /* 积分数字框 */
+.lb-point-label { font-size: 12px; color: #6b7280; } /* 积分标签 */
+.lb-point-num { font-size: 24px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; } /* 积分数值 */
+.lb-records { display: flex; flex-direction: column; } /* 流水列表容器 */
+.lb-record { display: flex; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid #eef0f3; font-size: 12px; } /* 单条流水 */
+.lb-record:last-child { border-bottom: 0; } /* 最后一条去掉底边框 */
+.lb-credit { color: #16a34a; } /* 收入绿色 */
+.lb-debit { color: #dc2626; } /* 支出红色 */
+.lb-table { width: 100%; border-collapse: collapse; font-size: 12px; } /* 账号池表格 */
+.lb-table th, .lb-table td { padding: 8px 6px; border-bottom: 1px solid #e3e6ea; text-align: left; vertical-align: top; } /* 表格单元格 */
+.lb-table th { color: #666; font-weight: 600; background: #f8fafc; position: sticky; top: 0; } /* 表头吸顶便于滚动查看 */
+.lb-table td.num { font-variant-numeric: tabular-nums; } /* 数字列等宽对齐 */
+.lb-table .muted { color: #9ca3af; } /* 次要信息弱化 */
+.lb-table button { padding: 3px 8px; margin-right: 4px; font-size: 12px; } /* 行内操作按钮 */
+.lb-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; } /* 表单两列网格 */
+.lb-form .row { margin-bottom: 0; } /* 表单行去掉默认底边距 */
+.lb-locked { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; } /* 安全锁定字段 */
+.lb-empty { color: #9ca3af; text-align: center; padding: 26px 0; font-size: 12px; } /* 空状态 */
+.lb-account { color: #185FA5; font-weight: 600; font-variant-numeric: tabular-nums; } /* 当前 Loomy 账号名：主色强调并用等宽数字，与状态文字区分层次 */
+.lb-log-row { display: flex; gap: 10px; padding: 7px 4px; border-bottom: 1px solid #eef0f3; font-family: Consolas,monospace; font-size: 11px; } /* 审计日志行 */
+.lb-log-row:last-child { border-bottom: 0; } /* 最后一行去掉底边框 */
+.lb-log-ts { color: #9ca3af; flex-shrink: 0; } /* 日志时间戳 */
+.lb-log-event { color: #185FA5; flex-shrink: 0; min-width: 150px; } /* 日志事件名 */
+.lb-log-detail { color: #6b7280; word-break: break-all; } /* 日志详情 */
+.lb-danger { color: #dc2626; } /* 危险操作文字色 */
+.lb-switch { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; cursor: pointer; font-size: 11px; padding: 1px 2px; color: inherit; } /* 账号启停开关：可点击，视觉上与状态绑定 */
+.lb-switch.on { color: #16a34a; } /* 启用态：绿色 */
+.lb-switch.on::before { content: '●'; color: #16a34a; font-size: 10px; } /* 启用态圆点 */
+.lb-switch.off { color: #dc2626; } /* 停用态：红色 */
+.lb-switch.off::before { content: '○'; color: #dc2626; font-size: 11px; } /* 停用态空心圆 */
 </style> <!-- 样式表结束 -->
 </head> <!-- 页面头部结束 -->
 <body> <!-- 页面主体开始 -->
@@ -107,16 +165,28 @@ section { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; } /* 各�
 <div class="tabs"> <div id="tabIndicator"></div> <!-- 标签栏开始并放置液态玻璃指示器 -->
 <button title="收起导航" id="navToggle" data-icon="收">收起导航</button> <!-- 导航收起与展开切换按钮 -->
 <button title="网关控制" id="tabGateway" class="active" data-icon="网">网关控制</button> <!-- 网关控制标签按钮，放在首位并默认选中 -->
+<button title="Loomy 桥接" id="tabLoomy" data-icon="洛">Loomy 桥接</button> <!-- Loomy 桥接标签按钮，紧跟网关控制，管理讯飞积分网关 -->
+<button title="天翼 token 池" id="tabTianyi" data-icon="翼">天翼池</button> <!-- 天翼 token 池标签按钮，管理天翼 AI 开放平台 sk- Key 池 -->
+<button title="WorkBuddy 池" id="tabWb2api" data-icon="W">WorkBuddy 池</button> <!-- WorkBuddy 池标签按钮，管理腾讯 CodeBuddy 多账号网关 -->
+<button title="本地模型" id="tabLocal" data-icon="地">本地模型</button> <!-- 本地模型标签按钮，独立管理 Strata / Maya 两个本机网关 -->
+<button title="模型转发" id="tabRelay" data-icon="转">模型转发</button> <!-- 模型转发标签按钮，统一管理 freellmapi / 9router / OmniRoute 三个独立网关的启停与模型注册 -->
 <button title="对话" id="tabChat" data-icon="聊">对话</button> <!-- 对话标签按钮，与网关控制同级 -->
-<button title="站点扫描" id="tabScan" data-icon="扫">站点扫描</button> <!-- 站点扫描标签按钮 -->
-<button title="配置管理" id="tabConfig" data-icon="配">配置管理</button> <!-- 配置管理标签按钮 -->
-<button title="历史记录" id="tabHistory" data-icon="史">历史记录</button> <!-- 历史记录标签按钮 -->
-<button title="日志查看" id="tabLogs" data-icon="志">日志查看</button> <!-- 日志查看标签按钮 -->
-<button title="编译打包" id="tabBuild" data-icon="编">编译打包</button> <!-- 编译打包标签按钮 -->
-<button title="额度续接" id="tabQuota" data-icon="额">额度续接</button> <!-- 额度续接标签按钮 -->
-<button title="选择器维护" id="tabSelectors" data-icon="择">选择器维护</button> <!-- 选择器维护标签按钮，放在最下面 -->
 </div> <!-- 标签栏结束 -->
-<section id="scanPanel" class="hidden"> <!-- 扫描面板开始，默认隐藏 -->
+
+<section id="gatewayPanel"> <!-- 网关面板开始，默认显示 -->
+
+<div class="gw-seg" id="gwSeg"> <!-- 网关控制内部子标签：收纳原独立导航板块 --><button class="active" data-gw="gateway" title="网关状态、登录与站点操作">概览</button><button data-gw="scan" title="扫描并接入新站点">扫描</button><button data-gw="config" title="网关配置与运行数据">配置</button><button data-gw="history" title="聊天历史会话">历史</button><button data-gw="logs" title="按日期滚动的网关日志">日志</button><button data-gw="build" title="编译同步与便携打包">构建</button><button data-gw="quota" title="额度检测与自动续接">额度</button><button data-gw="selectors" title="站点选择器覆盖维护">选择器</button></div> <!-- 网关控制子标签结束 -->
+<div class="gw-page active" id="gwPage-gateway"> <!-- 概览子页：原网关控制核心内容 --><div class="card edge-glow"> <!-- 网关操作卡片开始并启用边缘流光 -->
+<div class="row"><label>网关操作</label><button title="网关操作：查看状态" id="gwStatus">查看状态</button><button title="网关操作：模型列表" id="gwModels">模型列表</button><button title="网关操作：健康检查" id="gwHealth">健康检查</button></div> <!-- 网关操作按钮组 -->
+<div class="row"><label>控制台入口</label><button title="控制台入口：打开控制台" id="gwControl">打开控制台</button><button title="控制台入口：打开引导页" id="gwGuide">打开引导页</button></div> <!-- 控制台网页入口 -->
+<div class="row"><label>当前站点</label><select title="当前站点" id="loginSite"></select><button title="切换为当前站点" id="siteSwitch">切换为当前站点</button><button title="当前站点：删除此站点" id="siteDelete">删除此站点</button></div> <!-- 站点选择与维护 -->
+<div class="row"><label>网站登录账号</label><input title="网站登录账号" id="loginProfile" type="text" value="default" placeholder="网站登录账号，默认 default"><button title="网站登录账号：登录" id="gwLogin">登录</button><button title="清除已保存的登录标记，强制重新扫码登录" id="gwRelogin">重新登录</button><span class="hint">不同账号的登录态互相隔离，登录失效时点“重新登录”</span></div> <!-- 网站登录账号输入、登录与重新登录按钮 -->
+<div class="row"><label>Ping 模型</label><select title="Ping 模型" id="pingModelSelect"></select><button title="Ping 模型：按模型 Ping" id="gwPingModels">按模型 Ping</button><span class="hint">从模型列表中选择后单独 Ping</span></div> <!-- Ping 模型下拉框与按钮 -->
+<div class="row"><label>运行状态</label><span id="gwLiveStatus" class="hint">未探测</span><button title="运行状态：刷新队列与驱动状态" id="gwLiveRefresh">刷新状态</button><button title="运行状态：热加载选择器覆盖" id="gwReloadSel">热加载选择器</button><button title="运行状态：自适应修复输入框" id="gwRepairSel">修复输入框</button></div> <!-- 运行状态面板：队列深度/驱动健康/选择器维护 -->
+</div> <!-- 网关操作卡片结束 -->
+<div class="card"><pre id="gwResult">等待操作...</pre></div> <!-- 网关结果显示区域 -->
+</div> <!-- 概览子页结束 -->
+<div class="gw-page" id="gwPage-scan"> <!-- 扫描面板开始，默认隐藏 -->
 <div class="card edge-glow"> <!-- 网络搜索卡片开始并启用边缘流光 -->
 <div class="row"><label>网络搜索</label><input title="网络搜索" id="webQuery" type="text" placeholder="输入关键词，例如：AI 聊天 网页版"><button title="网络搜索：搜索网址" id="webSearchBtn">搜索网址</button></div> <!-- 搜索关键词与按钮 -->
 <div class="row"><label>常用关键词</label><button title="常用关键词：AI 聊天" class="preset" data-q="AI 聊天 网页版">AI 聊天</button><button title="常用关键词：国内大模型" class="preset" data-q="国内大模型 对话 官网">国内大模型</button><button title="常用关键词：通义千问" class="preset" data-q="通义千问 网页版">通义千问</button><button title="常用关键词：豆包" class="preset" data-q="豆包 AI 对话">豆包</button><button title="常用关键词：文心一言" class="preset" data-q="文心一言 对话">文心一言</button><button title="常用关键词：DeepSeek" class="preset" data-q="DeepSeek 网页版">DeepSeek</button></div> <!-- 预设搜索关键词按钮 -->
@@ -133,54 +203,8 @@ section { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; } /* 各�
 <div class="row"><label></label><button title="开始扫描" id="scanStart">开始扫描</button><button title="添加为当前站点" id="scanAdd">添加为当前站点</button></div> <!-- 扫描按钮与添加站点按钮 -->
 </div> <!-- 扫描表单卡片结束 -->
 <div class="card"><pre id="scanLog">等待开始扫描...</pre></div> <!-- 扫描日志卡片 -->
-</section> <!-- 扫描面板结束 -->
-<section id="gatewayPanel"> <!-- 网关面板开始，默认显示 -->
-<div class="card edge-glow"> <!-- 网关操作卡片开始并启用边缘流光 -->
-<div class="row"><label>网关操作</label><button title="网关操作：查看状态" id="gwStatus">查看状态</button><button title="网关操作：模型列表" id="gwModels">模型列表</button><button title="网关操作：健康检查" id="gwHealth">健康检查</button></div> <!-- 网关操作按钮组 -->
-<div class="row"><label>控制台入口</label><button title="控制台入口：打开控制台" id="gwControl">打开控制台</button><button title="控制台入口：打开引导页" id="gwGuide">打开引导页</button></div> <!-- 控制台网页入口 -->
-<div class="row"><label>当前站点</label><select title="当前站点" id="loginSite"></select><button title="切换为当前站点" id="siteSwitch">切换为当前站点</button><button title="当前站点：删除此站点" id="siteDelete">删除此站点</button></div> <!-- 站点选择与维护 -->
-<div class="row"><label>网站登录账号</label><input title="网站登录账号" id="loginProfile" type="text" value="default" placeholder="网站登录账号，默认 default"><button title="网站登录账号：登录" id="gwLogin">登录</button><button title="清除已保存的登录标记，强制重新扫码登录" id="gwRelogin">重新登录</button><span class="hint">不同账号的登录态互相隔离，登录失效时点“重新登录”</span></div> <!-- 网站登录账号输入、登录与重新登录按钮 -->
-<div class="row"><label>Ping 模型</label><select title="Ping 模型" id="pingModelSelect"></select><button title="Ping 模型：按模型 Ping" id="gwPingModels">按模型 Ping</button><span class="hint">从模型列表中选择后单独 Ping</span></div> <!-- Ping 模型下拉框与按钮 -->
-<div class="row"><label>运行状态</label><span id="gwLiveStatus" class="hint">未探测</span><button title="运行状态：刷新队列与驱动状态" id="gwLiveRefresh">刷新状态</button><button title="运行状态：热加载选择器覆盖" id="gwReloadSel">热加载选择器</button><button title="运行状态：自适应修复输入框" id="gwRepairSel">修复输入框</button></div> <!-- 运行状态面板：队列深度/驱动健康/选择器维护 -->
-</div> <!-- 网关操作卡片结束 -->
-<div class="card"><pre id="gwResult">等待操作...</pre></div> <!-- 网关结果显示区域 -->
-</section> <!-- 网关面板结束 -->
-<section id="chatPanel" class="hidden"> <!-- 对话面板开始 -->
-<div class="chat-layout"> <!-- 左右两栏布局开始 -->
-<div class="chat-sidebar"> <!-- 左侧会话列表开始 -->
-<div class="row"><label>会话列表</label><button title="会话列表：新对话" id="chatNew">新对话</button><button title="会话列表：刷新" id="chatSessionsRefresh">刷新</button></div> <!-- 会话列表操作 -->
-<div id="chatSessions"></div> <!-- 会话列表容器 -->
-</div> <!-- 左侧会话列表结束 -->
-<div class="chat-main"> <!-- 右侧对话内容开始 -->
-<div class="card"> <!-- 对话工具栏卡片开始 -->
-<div class="row"><label>对话模型</label><select title="对话模型" id="chatModelSelect"></select><button title="对话模型：刷新模型" id="chatModelsRefresh">刷新模型</button></div> <!-- 模型选择工具栏 -->
-<div class="row"><label>流式输出</label><input title="流式输出" id="chatUseStream" type="checkbox"><span class="hint">勾选后逐字显示回复</span></div> <!-- 流式输出选项 -->
-</div> <!-- 对话工具栏卡片结束 -->
-<div class="card"> <!-- 对话记录卡片开始 -->
-<div id="chatLog" class="chat-log"><div class="bubble assistant">选择模型后输入消息即可开始对话。</div></div> <!-- 对话记录容器 -->
-<div class="row"><label>输入消息</label><textarea title="输入消息" id="chatInput" rows="3" placeholder="输入消息，按 Enter 发送，Shift+Enter 换行"></textarea></div> <!-- 消息输入框 -->
-<div class="row"><label></label><button title="发送" id="chatSend">发送</button></div> <!-- 发送按钮 -->
-</div> <!-- 对话记录卡片结束 -->
-</div> <!-- 右侧对话内容结束 -->
-</div> <!-- 左右两栏布局结束 -->
-</section> <!-- 对话面板结束 -->
-<section id="selectorsPanel" class="hidden"> <!-- 选择器维护面板开始 -->
-<div class="card edge-glow"> <!-- 选择器表单卡片开始并启用边缘流光 -->
-<div class="row"><label>站点</label><select title="站点" id="ovSite"></select><button title="站点：加载配置" id="ovLoad">加载配置</button><button title="站点：保存覆盖" id="ovSave">保存覆盖</button><button title="站点：删除覆盖" id="ovReset">删除覆盖</button></div> <!-- 站点选择与覆盖操作 -->
-<div class="row"><label>输入框选择器</label><input title="输入框选择器" id="ovInput" type="text" placeholder="#chat-textarea"></div> <!-- 输入框选择器 -->
-<div class="row"><label>发送按钮选择器</label><input title="发送按钮选择器" id="ovSend" type="text" placeholder=".ci-submit-button"></div> <!-- 发送按钮选择器 -->
-<div class="row"><label>用户消息选择器</label><input title="用户消息选择器" id="ovUser" type="text" placeholder=".cg-msg-user"></div> <!-- 用户消息选择器 -->
-<div class="row"><label>助手消息选择器</label><input title="助手消息选择器" id="ovAssistant" type="text" placeholder=".cg-msg-ai"></div> <!-- 助手消息选择器 -->
-<div class="row"><label>回复正文选择器</label><input title="回复正文选择器" id="ovAnswer" type="text" placeholder=".cg-md"></div> <!-- 回复正文选择器 -->
-<div class="row"><label>生成中选择器</label><input title="生成中选择器" id="ovGenerating" type="text" placeholder="[class*=loading]"></div> <!-- 生成中标记选择器 -->
-<div class="row"><label>新对话按钮选择器</label><input title="新对话按钮选择器" id="ovNewChat" type="text" placeholder="#cg-new"></div> <!-- 新对话按钮选择器 -->
-<div class="row"><label>模型按钮选择器</label><input title="模型按钮选择器" id="ovModel" type="text" placeholder="#cg-model"></div> <!-- 模型按钮选择器 -->
-<div class="row"><label>模型列表</label><textarea title="模型列表" id="ovModels" rows="3" placeholder="每行一个：模型id|显示名称"></textarea></div> <!-- 模型列表输入 -->
-<div class="row"><label></label><button title="测试选择器" id="ovTest">测试选择器</button><span class="hint">需先启动网关并登录对应站点</span></div> <!-- 测试按钮与提示 -->
-</div> <!-- 选择器表单卡片结束 -->
-<div class="card"><pre id="ovResult">等待测试...</pre></div> <!-- 测试结果区域 -->
-</section> <!-- 选择器维护面板结束 -->
-<section id="configPanel" class="hidden"> <!-- 配置面板开始 -->
+</div> <!-- 扫描面板结束 -->
+<div class="gw-page" id="gwPage-config"> <!-- 配置面板开始 -->
 <div class="card"> <!-- 配置表单卡片开始 -->
 <div class="row"><label>监听地址 Host</label><input title="监听地址 Host" id="cfgHost" type="text" value="127.0.0.1:6788"></div> <!-- 配置监听地址 -->
 <div class="row"><label>日志级别</label><input title="日志级别" id="cfgLogLevel" type="text" placeholder="留空为 info"></div> <!-- 配置日志级别 -->
@@ -202,28 +226,28 @@ section { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; } /* 各�
 <div class="row"><label>本机接入方</label><button title="本机接入方：刷新接入信息" id="clientsRefresh">刷新接入信息</button><span class="hint">按 IP 与 User-Agent 识别，统计保留 5 分钟，超时自动清除</span></div> <!-- 接入方刷新按钮与过期说明 -->
 <pre id="clientsResult">等待加载接入信息...</pre> <!-- 接入方信息显示区域 -->
 </div> <!-- 接入方信息卡片结束 -->
-</section> <!-- 配置面板结束 -->
-<section id="historyPanel" class="hidden"> <!-- 历史面板开始 -->
+</div> <!-- 配置面板结束 -->
+<div class="gw-page" id="gwPage-history"> <!-- 历史面板开始 -->
 <div class="card"> <!-- 历史操作卡片开始 -->
 <div class="row"><label>聊天历史</label><button title="聊天历史：加载历史列表" id="historyList">加载历史列表</button></div> <!-- 加载历史按钮 -->
 <div class="row"><label>会话 id</label><input title="会话 id" id="historyId" type="text" placeholder="例如 1"><button title="会话 id：查看会话" id="historyView">查看会话</button><button title="会话 id：下载会话" id="historyDownload">下载会话</button></div> <!-- 会话查看与下载 -->
 </div> <!-- 历史操作卡片结束 -->
 <div class="card"><div id="historyResult" class="history-view">等待历史操作...</div></div> <!-- 历史结果显示区域改为前端渲染容器 -->
-</section> <!-- 历史面板结束 -->
-<section id="logsPanel" class="hidden"> <!-- 日志面板开始 -->
+</div> <!-- 历史面板结束 -->
+<div class="gw-page" id="gwPage-logs"> <!-- 日志面板开始 -->
 <div class="card"> <!-- 日志操作卡片开始 -->
 <div class="row"><label>日志文件</label><select title="日志文件" id="logFiles"></select><button title="日志文件：读取日志" id="logLoad">读取日志</button></div> <!-- 日志文件选择 -->
 </div> <!-- 日志操作卡片结束 -->
 <div class="card"><pre id="logContent">等待选择日志文件...</pre></div> <!-- 日志内容区域 -->
-</section> <!-- 日志面板结束 -->
-<section id="buildPanel" class="hidden"> <!-- 构建面板开始 -->
+</div> <!-- 日志面板结束 -->
+<div class="gw-page" id="gwPage-build"> <!-- 构建面板开始 -->
 <div class="card"> <!-- 构建操作卡片开始 -->
 <div class="row"><label>编译与打包</label><button title="编译与打包：编译并同步 dist" id="buildDist">编译并同步 dist</button><button title="编译与打包：生成便携 release zip" id="buildRelease">打包便携 zip</button></div> <!-- 编译打包按钮 -->
 <div class="row"><label></label><span class="hint">打包需要已安装 7-Zip 且 7z 在 PATH 中</span></div> <!-- 打包提示 -->
 </div> <!-- 构建操作卡片结束 -->
 <div class="card"><pre id="buildLog">等待构建操作...</pre></div> <!-- 构建日志区域 -->
-</section> <!-- 构建面板结束 -->
-<section id="quotaPanel" class="hidden"> <!-- 额度续接面板开始 -->
+</div> <!-- 构建面板结束 -->
+<div class="gw-page" id="gwPage-quota"> <!-- 额度续接面板开始 -->
 <div class="card"> <!-- 额度检测卡片开始 -->
 <div class="row"><label>当前站点</label><select title="当前站点" id="quotaSite"></select><button title="当前站点：检测额度" id="quotaCheck">检测额度</button></div> <!-- 当前站点下拉框与检测按钮 -->
 <div class="row"><label>目标站点</label><select title="目标站点" id="handoffSite"></select></div> <!-- 续接目标站点下拉框 -->
@@ -234,15 +258,299 @@ section { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; } /* 各�
 <div class="row"><label>自动切换</label><input title="自动切换" id="autoSwitch" type="checkbox"><span class="hint">额度不足时自动续接</span><input title="自动切换" id="autoThreshold" type="number" value="3"><span class="hint">剩余次数阈值</span><input title="自动切换" id="autoInterval" type="number" value="60"><span class="hint">检测间隔秒</span><button title="自动切换：启动监控" id="autoStart">启动监控</button><button title="自动切换：停止监控" id="autoStop">停止监控</button></div> <!-- 自动切换配置 -->
 </div> <!-- 额度检测卡片结束 -->
 <div class="card"><pre id="quotaResult">等待额度检测...</pre></div> <!-- 额度续接结果区域 -->
-</section> <!-- 额度续接面板结束 -->
-<div class="dock"> <button data-section="gateway" data-name="网关控制" title="网关控制">⌂</button> <button data-section="chat" data-name="对话" title="对话">◫</button> <button data-section="scan" data-name="站点扫描" title="站点扫描">⌕</button> <button data-section="config" data-name="配置管理" title="配置管理">⚙</button> <button data-section="selectors" data-name="选择器维护" title="选择器维护">✎</button> </div> <!-- 底部玻璃停靠栏，选择器维护放在最后 -->
+</div> <!-- 额度续接面板结束 -->
+<div class="gw-page" id="gwPage-selectors"> <!-- 选择器维护面板开始 -->
+<div class="card edge-glow"> <!-- 选择器表单卡片开始并启用边缘流光 -->
+<div class="row"><label>站点</label><select title="站点" id="ovSite"></select><button title="站点：加载配置" id="ovLoad">加载配置</button><button title="站点：保存覆盖" id="ovSave">保存覆盖</button><button title="站点：删除覆盖" id="ovReset">删除覆盖</button></div> <!-- 站点选择与覆盖操作 -->
+<div class="row"><label>输入框选择器</label><input title="输入框选择器" id="ovInput" type="text" placeholder="#chat-textarea"></div> <!-- 输入框选择器 -->
+<div class="row"><label>发送按钮选择器</label><input title="发送按钮选择器" id="ovSend" type="text" placeholder=".ci-submit-button"></div> <!-- 发送按钮选择器 -->
+<div class="row"><label>用户消息选择器</label><input title="用户消息选择器" id="ovUser" type="text" placeholder=".cg-msg-user"></div> <!-- 用户消息选择器 -->
+<div class="row"><label>助手消息选择器</label><input title="助手消息选择器" id="ovAssistant" type="text" placeholder=".cg-msg-ai"></div> <!-- 助手消息选择器 -->
+<div class="row"><label>回复正文选择器</label><input title="回复正文选择器" id="ovAnswer" type="text" placeholder=".cg-md"></div> <!-- 回复正文选择器 -->
+<div class="row"><label>生成中选择器</label><input title="生成中选择器" id="ovGenerating" type="text" placeholder="[class*=loading]"></div> <!-- 生成中标记选择器 -->
+<div class="row"><label>新对话按钮选择器</label><input title="新对话按钮选择器" id="ovNewChat" type="text" placeholder="#cg-new"></div> <!-- 新对话按钮选择器 -->
+<div class="row"><label>模型按钮选择器</label><input title="模型按钮选择器" id="ovModel" type="text" placeholder="#cg-model"></div> <!-- 模型按钮选择器 -->
+<div class="row"><label>模型列表</label><textarea title="模型列表" id="ovModels" rows="3" placeholder="每行一个：模型id|显示名称"></textarea></div> <!-- 模型列表输入 -->
+<div class="row"><label></label><button title="测试选择器" id="ovTest">测试选择器</button><span class="hint">需先启动网关并登录对应站点</span></div> <!-- 测试按钮与提示 -->
+</div> <!-- 选择器表单卡片结束 -->
+<div class="card"><pre id="ovResult">等待测试...</pre></div> <!-- 测试结果区域 -->
+</div> <!-- 选择器维护面板结束 -->
+</section> <!-- 网关面板结束 -->
+<section id="chatPanel" class="hidden"> <!-- 对话面板开始 -->
+<div class="chat-layout"> <!-- 左右两栏布局开始 -->
+<div class="chat-sidebar"> <!-- 左侧会话列表开始 -->
+<div class="row"><label>会话列表</label><button title="会话列表：新对话" id="chatNew">新对话</button><button title="会话列表：刷新" id="chatSessionsRefresh">刷新</button></div> <!-- 会话列表操作 -->
+<div id="chatSessions"></div> <!-- 会话列表容器 -->
+</div> <!-- 左侧会话列表结束 -->
+<div class="chat-main"> <!-- 右侧对话内容开始 -->
+<div class="card"> <!-- 对话工具栏卡片开始 -->
+<div class="row"><label>对话模型</label><select title="对话模型" id="chatModelSelect"></select><button title="对话模型：刷新模型" id="chatModelsRefresh">刷新模型</button><span id="chatBridgeHint" class="hint">桥接状态检测中…</span></div> <!-- 模型选择工具栏，附带已启用桥接模型提示 -->
+<div class="row"><label>流式输出</label><input title="流式输出" id="chatUseStream" type="checkbox"><span class="hint">勾选后逐字显示回复</span></div> <!-- 流式输出选项 -->
+</div> <!-- 对话工具栏卡片结束 -->
+<div class="card"> <!-- 对话记录卡片开始 -->
+<div id="chatLog" class="chat-log"><div class="bubble assistant">选择模型后输入消息即可开始对话。</div></div> <!-- 对话记录容器 -->
+<div class="row"><label>输入消息</label><textarea title="输入消息" id="chatInput" rows="3" placeholder="输入消息，按 Enter 发送，Shift+Enter 换行"></textarea></div> <!-- 消息输入框 -->
+<div class="row"><label></label><button title="发送" id="chatSend">发送</button></div> <!-- 发送按钮 -->
+</div> <!-- 对话记录卡片结束 -->
+</div> <!-- 右侧对话内容结束 -->
+</div> <!-- 左右两栏布局结束 -->
+</section> <!-- 对话面板结束 -->
+
+<section id="loomyPanel" class="hidden"> <!-- Loomy 桥接面板开始，默认隐藏 -->
+<div class="card edge-glow"> <!-- 网关状态卡片，启用边缘流光 -->
+<div class="row"><label>网关服务</label><span id="lbChip" class="lb-chip wait">检测中</span><button title="启动 Loomy 网关" id="lbStart">启动</button><button title="停止 Loomy 网关" id="lbStop">停止</button><button title="刷新网关状态" id="lbRefresh">刷新状态</button><button title="只读诊断，不消耗积分" id="lbDoctor">诊断</button><button title="发起一次最小真实调用，会消耗少量积分" id="lbProbe">真实探测</button></div> <!-- 网关启停与诊断操作行 -->
+<div class="row"><label>Loomy 登录状态</label><span id="lbSession" class="hint">—</span><span id="lbAccount" class="hint lb-account"></span><label style="width:auto">健康检查</label><span id="lbHealth" class="hint">—</span><label style="width:auto">监听地址</label><span id="lbAddr" class="hint">127.0.0.1:19876</span><label style="width:auto">限流余量</label><span id="lbRate" class="hint">—</span></div> <!-- 登录状态与账号名、健康、地址与限流余量状态行 -->
+</div> <!-- 网关状态卡片结束 -->
+<div class="card"> <!-- 连接信息卡片：Base URL 与 API Key 供复制给其他 Agent -->
+<div class="row"><label>连接信息</label><span class="hint">复制给其他 Agent 填这两项</span><button title="复制 Base URL 与 API Key" id="lbConnCopy" onclick="copyAll(this,'lbConnUrl','lbConnKey')">复制全部</button></div> <!-- 标题行与一键复制按钮 -->
+<div class="row"><label>Base URL</label><input class="conn-input" id="lbConnUrl" type="text" readonly value="http://127.0.0.1:19876/v1"><button title="复制 Base URL" id="lbConnUrlCopy" onclick="copyFrom(this,'lbConnUrl')">复制</button></div> <!-- Base URL 行，值静态写入零依赖 -->
+<div class="row"><label>API Key</label><input class="conn-input" id="lbConnKey" type="text" readonly value=""><button title="复制 API Key" id="lbConnKeyCopy" onclick="copyFrom(this,'lbConnKey')">复制</button></div> <!-- API Key 行，值静态写入零依赖 -->
+<div class="row"><span class="hint">模型 ID 加 LOOMYBRIDGE_ 前缀；仅监听本机回环，其他机器无法直连</span></div> <!-- 模型前缀与监听范围说明 -->
+</div> <!-- 连接信息卡片结束 -->
+<div class="lb-stats"> <!-- 三列指标卡 -->
+<div class="card lb-stat"><div class="lb-stat-label">可用积分</div><div class="lb-stat-value" id="lbBalance">—</div></div> <!-- 可用积分指标 -->
+<div class="card lb-stat"><div class="lb-stat-label">每日额度</div><div class="lb-stat-value" id="lbDaily">—</div></div> <!-- 每日额度指标 -->
+<div class="card lb-stat"><div class="lb-stat-label">白名单模型</div><div class="lb-stat-value" id="lbModelCount">—</div></div> <!-- 白名单模型数量指标 -->
+</div> <!-- 三列指标卡结束 -->
+<div class="lb-seg" id="lbSeg"> <!-- 分段子标签容器 -->
+<button class="active" data-lb="models" title="白名单模型与宿主注册">模型</button> <!-- 模型子页按钮 -->
+<button data-lb="points" title="积分余额与流水">积分</button> <!-- 积分子页按钮 -->
+<button data-lb="accounts" title="多账号池管理">账号</button> <!-- 账号子页按钮 -->
+<button data-lb="config" title="网关配置">配置</button> <!-- 配置子页按钮 -->
+<button data-lb="logs" title="脱敏审计日志">日志</button> <!-- 日志子页按钮 -->
+</div> <!-- 分段子标签结束 -->
+<div class="lb-page active" id="lbPage-models"> <!-- 模型子页，默认显示 -->
+<div class="card"> <!-- 模型操作卡片 -->
+<div class="row"><label>模型白名单</label><button title="刷新模型目录" id="lbModelsRefresh">刷新目录</button><button title="注册白名单模型到 WorkBuddy，写入前自动镜像备份" id="lbRegWb">注册到 WorkBuddy</button><button title="注册白名单模型到 DeepSeek Harness，写入前自动镜像备份" id="lbRegDsh">注册到 DeepSeek</button><button title="从两个宿主移除 LOOMYBRIDGE_ 前缀的桥接模型条目" id="lbUninstall" class="lb-danger">卸载桥接模型</button></div> <!-- 模型操作按钮行，悬停提示承载后果说明 -->
+<div id="lbModelList" class="lb-model-grid"><div class="lb-empty">启动网关后加载模型目录</div></div> <!-- 模型网格容器 -->
+</div> <!-- 模型操作卡片结束 -->
+</div> <!-- 模型子页结束 -->
+<div class="lb-page" id="lbPage-points"> <!-- 积分子页 -->
+<div class="card"> <!-- 积分卡片 -->
+<div class="row"><label>积分流水</label><button title="刷新积分与流水" id="lbPointsRefresh">刷新</button><button title="强制回源刷新余额缓存" id="lbPointsForce">回源刷新</button></div> <!-- 积分刷新操作行 -->
+<div class="lb-points"> <!-- 积分三列数字 -->
+<div class="lb-point"><div class="lb-point-label">可用积分</div><div class="lb-point-num" id="lbPtAvailable">—</div></div> <!-- 可用积分 -->
+<div class="lb-point"><div class="lb-point-label">总余额</div><div class="lb-point-num" id="lbPtBalance">—</div></div> <!-- 总余额 -->
+<div class="lb-point"><div class="lb-point-label">每日额度</div><div class="lb-point-num" id="lbPtDaily">—</div></div> <!-- 每日额度 -->
+</div> <!-- 积分三列数字结束 -->
+<div class="lb-records" id="lbRecords"><div class="lb-empty">暂无流水记录</div></div> <!-- 流水列表容器 -->
+</div> <!-- 积分卡片结束 -->
+</div> <!-- 积分子页结束 -->
+<div class="lb-page" id="lbPage-accounts"> <!-- 账号子页，多账号池管理 -->
+<div class="card"> <!-- 账号池表格卡片 -->
+<div class="row"><label>账号池</label><span id="lbPoolSummary" class="hint">—</span><button title="刷新账号池状态" id="lbPoolRefresh">刷新</button><button title="新增第二个及更多账号；微信扫码的单账号会自动导入，无需手动新增" id="lbAcctAdd">新增账号</button></div> <!-- 账号池状态与操作行，悬停提示单账号无需手动新增 -->
+<div style="overflow:auto"><table class="lb-table"><thead><tr><th>名称</th><th>手机号</th><th>状态</th><th>会话</th><th>可用积分</th><th>调度</th><th>操作</th></tr></thead><tbody id="lbAcctBody"><tr><td colspan="7" class="lb-empty">启动网关后加载账号池</td></tr></tbody></table></div> <!-- 账号池表格，横向可滚动 -->
+</div> <!-- 账号池表格卡片结束 -->
+<div class="card"> <!-- 新增账号卡片 -->
+<div class="row"><label title="微信扫码登录的账号由网关自动导入账号池（仅当前在线的那一个：客户端只保存最后一次登录，切换账号后旧账号会退出池子，需在此手动保留一次）；本表单用于手动保留或添加第二个及更多账号">新增账号</label><input title="自定义账号名，后续行内操作都按它识别" id="lbNewName" type="text" placeholder="账号名，如 backup"><input title="填写真实完整手机号（脱敏号无法用于登录）；密码与会话令牌二选一" id="lbNewPhone" type="text" placeholder="真实手机号"><input title="讯飞账号设过登录密码才可留空以外使用，仅存本机" id="lbNewPassword" type="password" placeholder="密码（设过才填）"><input title="已有现成登录令牌时直接粘贴，跳过登录环节：本机 auth-session.json 的 session 字段即 32 位会话，与密码二选一" id="lbNewSession" type="text" placeholder="或粘贴 32 位会话令牌（二选一）"><button title="从本机 Loomy 客户端登录态一键读取当前账号的 32 位会话令牌，免手动翻文件" id="lbSessionRead">读取</button><button title="新增账号并保存到 accounts.json，带密码时立即登录" id="lbAcctCreate">添加</button></div> <!-- 新增账号表单行：密码与会话二选一，会话可一键读取 -->
+</div> <!-- 新增账号卡片结束 -->
+</div> <!-- 账号子页结束 -->
+<div class="lb-page" id="lbPage-config"> <!-- 配置子页 -->
+<div class="card"> <!-- 配置表单卡片 -->
+<div class="row"><label>网关配置</label><button title="保存配置，重启网关后生效" id="lbCfgSave">保存配置</button></div> <!-- 配置保存操作行 -->
+<div class="lb-form" id="lbCfgForm"></div> <!-- 动态生成的配置表单容器 -->
+</div> <!-- 配置表单卡片结束 -->
+</div> <!-- 配置子页结束 -->
+<div class="lb-page" id="lbPage-logs"> <!-- 日志子页 -->
+<div class="card"> <!-- 审计日志卡片 -->
+<div class="row"><label>脱敏审计日志</label><button title="刷新审计日志" id="lbLogsRefresh">刷新</button><span class="hint">仅元数据，不含消息正文与令牌</span></div> <!-- 日志刷新操作行 -->
+<div id="lbLogList"><div class="lb-empty">暂无日志，启动网关后产生记录</div></div> <!-- 审计日志列表容器 -->
+</div> <!-- 审计日志卡片结束 -->
+</div> <!-- 日志子页结束 -->
+<div class="card"><pre id="lbResult">等待操作...</pre></div> <!-- 诊断、探测与注册操作的结果输出区 -->
+</section> <!-- Loomy 桥接面板结束 -->
+<section id="tianyiPanel" class="hidden"> <!-- 天翼 token 池面板开始，默认隐藏 -->
+<div class="card edge-glow"> <!-- 天翼网关状态卡片，启用边缘流光 -->
+<div class="row"><label>网关服务</label><span id="tyChip" class="lb-chip wait">检测中</span><button title="启动天翼 token 池网关" id="tyStart">启动</button><button title="停止天翼 token 池网关" id="tyStop">停止</button><button title="刷新网关状态" id="tyRefresh">刷新状态</button><button title="只读诊断，不消耗 token" id="tyDoctor">诊断</button><button title="发起一次最小真实调用，会消耗少量 token" id="tyProbe">真实探测</button></div> <!-- 网关启停与诊断操作行 -->
+<div class="row"><label>Key 池状态</label><span id="tyPoolSummary" class="hint">—</span><label style="width:auto">健康检查</label><span id="tyHealth" class="hint">—</span><label style="width:auto">监听地址</label><span id="tyAddr" class="hint">127.0.0.1:17900</span><label style="width:auto">限流上限</label><span id="tyRate" class="hint">—</span></div> <!-- Key 池、健康、地址与限流余量状态行 -->
+</div> <!-- 天翼网关状态卡片结束 -->
+<div class="card"> <!-- 连接信息卡片：Base URL 与 API Key 供复制给其他 Agent -->
+<div class="row"><label>连接信息</label><span class="hint">复制给其他 Agent 填这两项</span><button title="复制 Base URL 与 API Key" id="tyConnCopy" onclick="copyAll(this,'tyConnUrl','tyConnKey')">复制全部</button></div> <!-- 标题行与一键复制按钮 -->
+<div class="row"><label>Base URL</label><input class="conn-input" id="tyConnUrl" type="text" readonly value="http://127.0.0.1:17900/v1"><button title="复制 Base URL" id="tyConnUrlCopy" onclick="copyFrom(this,'tyConnUrl')">复制</button></div> <!-- Base URL 行，值静态写入零依赖 -->
+<div class="row"><label>API Key</label><input class="conn-input" id="tyConnKey" type="text" readonly value=""><button title="复制 API Key" id="tyConnKeyCopy" onclick="copyFrom(this,'tyConnKey')">复制</button></div> <!-- API Key 行，值静态写入零依赖 -->
+<div class="row"><span class="hint">模型 ID 加 TIANYI_ 前缀，如 TIANYI_Xing4.1-Preview；仅监听本机回环，其他机器无法直连</span></div> <!-- 模型前缀与监听范围说明 -->
+</div> <!-- 连接信息卡片结束 -->
+<div class="lb-stats"> <!-- 三列指标卡 -->
+<div class="card lb-stat"><div class="lb-stat-label">Key 总数</div><div class="lb-stat-value" id="tyKeyTotal">—</div></div> <!-- Key 总数指标 -->
+<div class="card lb-stat"><div class="lb-stat-label">可用 Key</div><div class="lb-stat-value" id="tyKeyUsable">—</div></div> <!-- 可用 Key 指标 -->
+<div class="card lb-stat"><div class="lb-stat-label">白名单模型</div><div class="lb-stat-value" id="tyModelCount">—</div></div> <!-- 白名单模型数量指标 -->
+</div> <!-- 三列指标卡结束 -->
+<div class="lb-seg" id="tySeg"> <!-- 天翼面板分段子标签容器 -->
+<button class="active" data-ty="models" title="白名单模型与宿主注册">模型</button> <!-- 模型子页按钮 -->
+<button data-ty="keys" title="多 sk- API Key 池管理">Key 池</button> <!-- Key 池子页按钮 -->
+<button data-ty="config" title="网关配置">配置</button> <!-- 配置子页按钮 -->
+<button data-ty="logs" title="脱敏审计日志">日志</button> <!-- 日志子页按钮 -->
+</div> <!-- 分段子标签结束 -->
+<div class="lb-page active" id="tyPage-models"> <!-- 模型子页，默认显示 -->
+<div class="card"> <!-- 模型操作卡片 -->
+<div class="row"><label>模型白名单</label><button title="刷新模型目录" id="tyModelsRefresh">刷新目录</button><button title="注册白名单模型到 WorkBuddy，写入前自动镜像备份" id="tyRegWb">注册到 WorkBuddy</button><button title="注册白名单模型到 DeepSeek Harness，写入前自动镜像备份" id="tyRegDsh">注册到 DeepSeek</button><button title="从两个宿主移除 TIANYI_ 前缀的桥接模型条目" id="tyUninstall" class="lb-danger">卸载桥接模型</button></div> <!-- 模型操作按钮行 -->
+<div id="tyModelList" class="lb-model-grid"><div class="lb-empty">启动网关后加载模型目录</div></div> <!-- 模型网格容器 -->
+</div> <!-- 模型操作卡片结束 -->
+</div> <!-- 模型子页结束 -->
+<div class="lb-page" id="tyPage-keys"> <!-- Key 池子页 -->
+<div class="card"> <!-- Key 池表格卡片 -->
+<div class="row"><label>API Key 池</label><span id="tyKeySummary" class="hint">—</span><button title="刷新 Key 池状态" id="tyKeyRefresh">刷新</button><span class="hint">无需启动网关即可增删；重启网关后生效</span></div> <!-- Key 池状态与刷新按钮，提示本地读写与生效时机 -->
+<div class="lb-stats"> <!-- 本地 token 用量与剩余额度估算三列指标 -->
+<div class="card lb-stat"><div class="lb-stat-label">今日已用（本地桥接）</div><div class="lb-stat-value" id="tyUsedToday">—</div></div> <!-- 本地桥接今日消耗 token -->
+<div class="card lb-stat"><div class="lb-stat-label">累计已用（含官方基线）</div><div class="lb-stat-value" id="tyUsedTotal">—</div></div> <!-- 官方基线 + 本地桥接累计 -->
+<div class="card lb-stat"><div class="lb-stat-label">剩余额度估算</div><div class="lb-stat-value" id="tyRemaining">—</div></div> <!-- 资源包剩余估算 -->
+</div> <!-- 用量指标结束 -->
+<div class="row"><span class="hint" id="tyUsageBreakdown">基线加载中…</span></div> <!-- 基线、本地统计与调用次数的明细 -->
+<div class="row"><span class="hint" id="tyUsageNote">启动网关后按上游 usage 本地累计；准确余额以天翼控制台为准</span></div> <!-- 用量口径说明，避免把估算当官方余额 -->
+<div style="overflow:auto"><table class="lb-table"><thead><tr><th>名称</th><th>Key</th><th>状态</th><th>请求数</th><th>失败</th><th>输出 Token</th><th>最近使用</th><th>最近错误</th><th>操作</th></tr></thead><tbody id="tyKeyBody"><tr><td colspan="9" class="lb-empty">启动网关后加载 Key 池</td></tr></tbody></table></div> <!-- Key 池表格，横向可滚动 -->
+</div> <!-- Key 池表格卡片结束 -->
+<div class="card"> <!-- 新增 Key 卡片 -->
+<div class="row"><label>新增 Key</label><input title="自定义 Key 名称，后续行内操作都按它识别" id="tyNewName" type="text" placeholder="Key 名称，如 主账号"><input title="天翼控制台生成的 sk- API Key，仅存本机 keys.json" id="tyNewSecret" type="password" placeholder="sk- 开头的 API Key"><button title="新增 Key 并保存到本机 keys.json" id="tyKeyCreate">添加</button></div> <!-- 新增 Key 表单行，密钥输入使用密码框避免肩窥 -->
+</div> <!-- 新增 Key 卡片结束 -->
+</div> <!-- Key 池子页结束 -->
+<div class="lb-page" id="tyPage-config"> <!-- 配置子页 -->
+<div class="card"> <!-- 配置表单卡片 -->
+<div class="row"><label>网关配置</label><button title="保存配置，重启网关后生效" id="tyCfgSave">保存配置</button></div> <!-- 配置保存操作行 -->
+<div class="lb-form" id="tyCfgForm"></div> <!-- 动态生成的配置表单容器 -->
+</div> <!-- 配置表单卡片结束 -->
+</div> <!-- 配置子页结束 -->
+<div class="lb-page" id="tyPage-logs"> <!-- 日志子页 -->
+<div class="card"> <!-- 审计日志卡片 -->
+<div class="row"><label>脱敏审计日志</label><button title="刷新审计日志" id="tyLogsRefresh">刷新</button><span class="hint">仅元数据，不含 Key、消息正文与令牌</span></div> <!-- 日志刷新操作行 -->
+<div id="tyLogList"><div class="lb-empty">暂无日志，启动网关后产生记录</div></div> <!-- 审计日志列表容器 -->
+</div> <!-- 审计日志卡片结束 -->
+</div> <!-- 日志子页结束 -->
+<div class="card"><pre id="tyResult">等待操作...</pre></div> <!-- 诊断、探测与注册操作的结果输出区 -->
+</section> <!-- 天翼 token 池面板结束 -->
+<section id="wb2apiPanel" class="hidden"> <!-- WorkBuddy 池面板开始，默认隐藏 -->
+<div class="card edge-glow"> <!-- WorkBuddy 网关状态卡片，启用边缘流光 -->
+<div class="row"><label>网关服务</label><span id="wbChip" class="lb-chip wait">检测中</span><button title="启动 WorkBuddy 多账号网关" id="wbStart">启动</button><button title="停止 WorkBuddy 网关" id="wbStop">停止</button><button title="刷新网关状态" id="wbRefresh">刷新状态</button><button title="只读诊断，不消耗积分" id="wbDoctor">诊断</button><button title="打开网关内置运维面板（密钥自动注入，无需填写）" id="wbPanel">内置面板</button> <!-- 内置面板入口，密钥由主进程自动注入 --></div> <!-- 网关启停、诊断与内置面板入口操作行 -->
+<div class="row"><label>账号池状态</label><span id="wbPoolSummary" class="hint">—</span><label style="width:auto">健康检查</label><span id="wbHealth" class="hint">—</span><label style="width:auto">监听地址</label><span id="wbAddr" class="hint">127.0.0.1:7864</label><label style="width:auto">会话粘性</label><span id="wbSticky" class="hint">—</span></div> <!-- 账号池、健康、地址与会话粘性状态行 -->
+</div> <!-- WorkBuddy 网关状态卡片结束 -->
+<div class="card"> <!-- 连接信息卡片：Base URL 与 API Key 供复制给其他 Agent -->
+<div class="row"><label>连接信息</label><span class="hint">复制给其他 Agent 填这两项</span><button title="复制 Base URL 与 API Key" id="wbConnCopy" onclick="copyAll(this,'wbConnUrl','wbConnKey')">复制全部</button></div> <!-- 标题行与一键复制按钮 -->
+<div class="row"><label>Base URL</label><input class="conn-input" id="wbConnUrl" type="text" readonly value="http://127.0.0.1:7864/v1"><button title="复制 Base URL" id="wbConnUrlCopy" onclick="copyFrom(this,'wbConnUrl')">复制</button></div> <!-- Base URL 行，值静态写入零依赖 -->
+<div class="row"><label>API Key</label><input class="conn-input" id="wbConnKey" type="text" readonly value=""><button title="复制 API Key" id="wbConnKeyCopy" onclick="copyFrom(this,'wbConnKey')">复制</button></div> <!-- API Key 行，值静态写入零依赖 -->
+<div class="row"><span class="hint">模型 ID 加 WB2API_ 前缀；仅监听本机回环，其他机器无法直连</span></div> <!-- 模型前缀与监听范围说明 -->
+</div> <!-- 连接信息卡片结束 -->
+<div class="lb-stats"> <!-- 三列指标卡 -->
+<div class="card lb-stat"><div class="lb-stat-label">账号总数</div><div class="lb-stat-value" id="wbAccountTotal">—</div></div> <!-- 账号总数指标 -->
+<div class="card lb-stat"><div class="lb-stat-label">健康账号</div><div class="lb-stat-value" id="wbAccountHealthy">—</div></div> <!-- 健康账号指标 -->
+<div class="card lb-stat"><div class="lb-stat-label">可用模型</div><div class="lb-stat-value" id="wbModelCount">—</div></div> <!-- 可用模型数量指标 -->
+</div> <!-- 三列指标卡结束 -->
+<div class="lb-seg" id="wbSeg"> <!-- WorkBuddy 面板分段子标签容器 -->
+<button class="active" data-wb="accounts" title="账号池与调度状态">账号</button> <!-- 账号子页按钮 -->
+<button data-wb="models" title="模型目录与宿主注册">模型</button> <!-- 模型子页按钮 -->
+<button data-wb="config" title="网关配置">配置</button> <!-- 配置子页按钮 -->
+<button data-wb="logs" title="面板运行日志">日志</button> <!-- 日志子页按钮 -->
+</div> <!-- 分段子标签结束 -->
+<div class="lb-page active" id="wbPage-accounts"> <!-- 账号子页，默认显示 -->
+<div class="card"> <!-- 账号池表格卡片 -->
+<div class="row"><label>账号池</label><span id="wbAccountSummary" class="hint">—</span><button title="重新加载账号目录" id="wbReload">重载账号</button><span class="hint">添加账号请用「内置面板」完成 OAuth 登录</span></div> <!-- 账号池状态、重载与添加指引 -->
+<div style="overflow:auto"><table class="lb-table"><thead><tr><th>账号</th><th>状态</th><th>积分</th><th>请求数</th><th>在途</th><th>冷却至</th></tr></thead><tbody id="wbAccountBody"><tr><td colspan="6" class="lb-empty">启动网关后加载账号池</td></tr></tbody></table></div> <!-- 账号池表格，横向可滚动 -->
+</div> <!-- 账号池表格卡片结束 -->
+</div> <!-- 账号子页结束 -->
+<div class="lb-page" id="wbPage-models"> <!-- 模型子页 -->
+<div class="card"> <!-- 模型操作卡片 -->
+<div class="row"><label>模型目录</label><button title="刷新模型目录" id="wbModelsRefresh">刷新目录</button><button title="注册白名单模型到 WorkBuddy，写入前自动镜像备份" id="wbRegWb">注册到 WorkBuddy</button><button title="注册白名单模型到 DeepSeek Harness，写入前自动镜像备份" id="wbRegDsh">注册到 DeepSeek</button><button title="从两个宿主移除 WB2API_ 前缀的桥接模型条目" id="wbUninstall" class="lb-danger">卸载桥接模型</button></div> <!-- 模型操作按钮行 -->
+<div id="wbModelList" class="lb-model-grid"><div class="lb-empty">启动网关后加载模型目录</div></div> <!-- 模型网格容器 -->
+</div> <!-- 模型操作卡片结束 -->
+</div> <!-- 模型子页结束 -->
+<div class="lb-page" id="wbPage-config"> <!-- 配置子页 -->
+<div class="card"> <!-- 配置表单卡片 -->
+<div class="row"><label>网关配置</label><button title="保存配置，重启网关后生效" id="wbCfgSave">保存配置</button></div> <!-- 配置保存操作行 -->
+<div class="lb-form" id="wbCfgForm"></div> <!-- 动态生成的配置表单容器 -->
+</div> <!-- 配置表单卡片结束 -->
+</div> <!-- 配置子页结束 -->
+<div class="lb-page" id="wbPage-logs"> <!-- 日志子页 -->
+<div class="card"> <!-- 运行日志卡片 -->
+<div class="row"><label>面板运行日志</label><button title="刷新运行日志" id="wbLogsRefresh">刷新</button><span class="hint">仅元数据，不含消息正文与令牌</span></div> <!-- 日志刷新操作行 -->
+<div id="wbLogList"><div class="lb-empty">暂无日志，启动网关后产生记录</div></div> <!-- 运行日志列表容器 -->
+</div> <!-- 运行日志卡片结束 -->
+</div> <!-- 日志子页结束 -->
+<div class="card"><pre id="wbResult">等待操作...</pre></div> <!-- 诊断、注册与重载操作的结果输出区 -->
+</section> <!-- WorkBuddy 池面板结束 -->
+<section id="relayPanel" class="hidden"> <!-- 模型转发面板开始：统一管理三个独立网关 -->
+<div class="card edge-glow"> <!-- FreeLLMAPI 网关卡片 -->
+<div class="row"><label>FreeLLMAPI</label><span id="relayChip-freellmiproxy" class="lb-chip wait">检测中</span><button title="启动 FreeLLMAPI 网关（3001）" id="relayStart-freellmiproxy">启动</button><button title="停止 FreeLLMAPI 网关" id="relayStop-freellmiproxy">停止</button><button title="打开 FreeLLMAPI 仪表盘设置页" id="relayDashboard-freellmiproxy">设置</button><button title="刷新网关状态" id="relayRefresh-freellmiproxy">刷新状态</button></div> <!-- 启停、设置与状态行 -->
+<div class="row"><label>模型注册</label><span id="relayModelCount-freellmiproxy" class="hint">—</span><button title="注册 FREellm_ 前缀模型到 DeepSeek Harness，写入前自动镜像备份" id="relayRegDsh-freellmiproxy">注册到 DeepSeek</button><button title="注册 FREellm_ 前缀模型到 WorkBuddy" id="relayRegWb-freellmiproxy">注册到 WorkBuddy</button><button title="从两个宿主移除 FREellm_ 前缀的桥接模型条目" id="relayUninstall-freellmiproxy" class="lb-danger">卸载桥接模型</button></div> <!-- 模型注册操作行，悬停提示承载后果说明 -->
+<div id="relayMsg-freellmiproxy" class="hint"></div> <!-- 操作结果提示 -->
+</div> <!-- FreeLLMAPI 网关卡片结束 -->
+<div class="card edge-glow"> <!-- 9router 网关卡片 -->
+<div class="row"><label>9Router</label><span id="relayChip-9routerproxy" class="lb-chip wait">检测中</span><button title="启动 9Router 网关（20127）" id="relayStart-9routerproxy">启动</button><button title="停止 9Router 网关" id="relayStop-9routerproxy">停止</button><button title="打开 9Router 仪表盘设置页" id="relayDashboard-9routerproxy">设置</button><button title="刷新网关状态" id="relayRefresh-9routerproxy">刷新状态</button></div> <!-- 启停、设置与状态行 -->
+<div class="row"><label>模型注册</label><span id="relayModelCount-9routerproxy" class="hint">—</span><button title="注册 R9_ 前缀模型到 DeepSeek Harness，写入前自动镜像备份" id="relayRegDsh-9routerproxy">注册到 DeepSeek</button><button title="注册 R9_ 前缀模型到 WorkBuddy" id="relayRegWb-9routerproxy">注册到 WorkBuddy</button><button title="从两个宿主移除 R9_ 前缀的桥接模型条目" id="relayUninstall-9routerproxy" class="lb-danger">卸载桥接模型</button></div> <!-- 模型注册操作行 -->
+<div id="relayMsg-9routerproxy" class="hint"></div> <!-- 操作结果提示 -->
+</div> <!-- 9router 网关卡片结束 -->
+<div class="card edge-glow"> <!-- OmniRoute 网关卡片 -->
+<div class="row"><label>OmniRoute</label><span id="relayChip-omnirouteproxy" class="lb-chip wait">检测中</span><button title="启动 OmniRoute 网关（20228，API 20229）" id="relayStart-omnirouteproxy">启动</button><button title="停止 OmniRoute 网关" id="relayStop-omnirouteproxy">停止</button><button title="打开 OmniRoute 仪表盘设置页" id="relayDashboard-omnirouteproxy">设置</button><button title="刷新网关状态" id="relayRefresh-omnirouteproxy">刷新状态</button></div> <!-- 启停、设置与状态行 -->
+<div class="row"><label>模型注册</label><span id="relayModelCount-omnirouteproxy" class="hint">—</span><button title="注册 OMNI_ 前缀模型到 DeepSeek Harness，写入前自动镜像备份" id="relayRegDsh-omnirouteproxy">注册到 DeepSeek</button><button title="注册 OMNI_ 前缀模型到 WorkBuddy" id="relayRegWb-omnirouteproxy">注册到 WorkBuddy</button><button title="从两个宿主移除 OMNI_ 前缀的桥接模型条目" id="relayUninstall-omnirouteproxy" class="lb-danger">卸载桥接模型</button></div> <!-- 模型注册操作行 -->
+<div id="relayMsg-omnirouteproxy" class="hint"></div> <!-- 操作结果提示 -->
+</div> <!-- OmniRoute 网关卡片结束 -->
+<div class="card"> <!-- 连接信息卡片：三个转发网关各自的 Base URL 与密钥 -->
+<div class="row"><label>连接信息</label><span class="hint">各网关独立，复制给其他 Agent 时按网关分别填</span></div> <!-- 标题行说明 -->
+<div class="row"><label>FreeLLMAPI</label><input class="conn-input" id="relayConnUrl-freellmiproxy" type="text" readonly value="http://127.0.0.1:3001/v1"><button title="复制 Base URL" id="relayConnUrlCopy-freellmiproxy" onclick="copyFrom(this,'relayConnUrl-freellmiproxy')">复制</button></div> <!-- FreeLLMAPI Base URL 行，值静态写入零依赖 -->
+<div class="row"><label>API Key</label><input class="conn-input" id="relayConnKey-freellmiproxy" type="text" readonly value=""><button title="复制 API Key" id="relayConnKeyCopy-freellmiproxy" onclick="copyFrom(this,'relayConnKey-freellmiproxy')">复制</button></div> <!-- FreeLLMAPI API Key 行，值静态写入零依赖 -->
+<div class="row"><label>9Router</label><input class="conn-input" id="relayConnUrl-9routerproxy" type="text" readonly value="http://127.0.0.1:20127/v1"><button title="复制 Base URL" id="relayConnUrlCopy-9routerproxy" onclick="copyFrom(this,'relayConnUrl-9routerproxy')">复制</button></div> <!-- 9Router Base URL 行，值静态写入零依赖 -->
+<div class="row"><label>API Key</label><input class="conn-input" id="relayConnKey-9routerproxy" type="text" readonly value=""><button title="复制 API Key" id="relayConnKeyCopy-9routerproxy" onclick="copyFrom(this,'relayConnKey-9routerproxy')">复制</button></div> <!-- 9Router API Key 行，值静态写入零依赖 -->
+<div class="row"><label>OmniRoute</label><input class="conn-input" id="relayConnUrl-omnirouteproxy" type="text" readonly value="http://127.0.0.1:20229/v1"><button title="复制 Base URL" id="relayConnUrlCopy-omnirouteproxy" onclick="copyFrom(this,'relayConnUrl-omnirouteproxy')">复制</button></div> <!-- OmniRoute Base URL 行，值静态写入零依赖 -->
+<div class="row"><label>API Key</label><input class="conn-input" id="relayConnKey-omnirouteproxy" type="text" readonly value=""><button title="复制 API Key" id="relayConnKeyCopy-omnirouteproxy" onclick="copyFrom(this,'relayConnKey-omnirouteproxy')">复制</button></div> <!-- OmniRoute API Key 行，值静态写入零依赖 -->
+<div class="row"><span class="hint">模型 ID 分别加 FREellm_ / R9_ / OMNI_ 前缀；密钥来自各网关项目自己的 config.json，写入前自动镜像备份</span></div> <!-- 模型前缀与密钥来源说明 -->
+</div> <!-- 连接信息卡片结束 -->
+<div class="row"><span class="hint">各网关项目独立、源码零改动；注册只管理各自前缀的模型，写入前自动镜像备份。Strata 与 Maya 两个本机网关已独立到「本地模型」板块管理。</span></div> <!-- 面板说明 -->
+</section> <!-- 模型转发面板结束 -->
+<section id="localPanel" class="hidden"> <!-- 本地模型面板开始：独立管理 Strata（47831）与 Maya（8080）两个本机网关 -->
+<div class="card edge-glow"> <!-- 本地模型网关总控卡片，启用边缘流光 -->
+<div class="row"><label>网关服务</label><span id="lcChip" class="lb-chip wait">检测中</span><button title="一次启动 Strata 与 Maya 两个本机网关" id="lcStart">启动全部</button><button title="停止由本控制台启动的两个网关进程树" id="lcStop">停止全部</button><button title="逐个网关刷新在线状态与模型数" id="lcRefresh">刷新状态</button><button title="打开 Maya 控制台设置页" id="lcDashboard">打开设置</button></div> <!-- 启停、刷新与设置操作行 -->
+<div class="row"><label>网关明细</label><span id="lcDetail" class="hint">—</span></div> <!-- 各网关在线状态与模型数明细行 -->
+</div> <!-- 网关总控卡片结束 -->
+<div class="lb-stats"> <!-- 三列指标卡 -->
+<div class="card lb-stat"><div class="lb-stat-label">在线网关</div><div class="lb-stat-value" id="lcOnline">—</div></div> <!-- 在线网关数量指标 -->
+<div class="card lb-stat"><div class="lb-stat-label">模型总数</div><div class="lb-stat-value" id="lcModelTotal">—</div></div> <!-- 两网关模型数之和 -->
+<div class="card"><div class="lb-stat-label">已注册到宿主</div><div class="lb-stat-value" id="lcRegCount">—</div></div> <!-- 已注册的桥接模型数量 -->
+</div> <!-- 三列指标卡结束 -->
+<div class="lb-seg" id="lcSeg"> <!-- 本地模型面板分段子标签容器 -->
+<button class="active" data-lc="models" title="两个网关的模型目录与宿主注册">模型</button> <!-- 模型子页按钮 -->
+<button data-lc="conn" title="Base URL、API Key 与模型前缀">连接</button> <!-- 连接信息子页按钮 -->
+<button data-lc="config" title="网关端口、启动命令与密钥">配置</button> <!-- 配置子页按钮 -->
+</div> <!-- 分段子标签结束 -->
+<div class="lb-page active" id="lcPage-models"> <!-- 模型子页，默认显示 -->
+<div class="card"> <!-- 模型操作卡片 -->
+<div class="row"><label>模型注册</label><button title="重新拉取两个网关的模型目录" id="lcModelsRefresh">刷新目录</button><button title="注册 STRATA_ / MAYA_ 前缀模型到 WorkBuddy，写入前自动镜像备份" id="lcRegWb">注册到 WorkBuddy</button><button title="注册 STRATA_ / MAYA_ 前缀模型到 DeepSeek Harness，写入前自动镜像备份" id="lcRegDsh">注册到 DeepSeek</button><button title="从两个宿主移除 STRATA_ / MAYA_ 前缀的桥接模型条目" id="lcUninstall" class="lb-danger">卸载桥接模型</button></div> <!-- 模型操作按钮行 -->
+<div id="lcModelList" class="lb-model-grid"><div class="lb-empty">启动本地模型网关后加载模型目录</div></div> <!-- 模型网格容器，按网关分组渲染 -->
+</div> <!-- 模型操作卡片结束 -->
+</div> <!-- 模型子页结束 -->
+<div class="lb-page" id="lcPage-conn"> <!-- 连接信息子页 -->
+<div class="card"> <!-- 连接信息卡片 -->
+<div class="row"><label>连接信息</label><span class="hint">复制给其他 Agent 时按网关分别填</span></div> <!-- 标题行说明 -->
+<div class="row"><label>Strata</label><input class="conn-input" id="lcConnStrataUrl" type="text" readonly value="http://127.0.0.1:47831/v1"><button title="复制 Strata Base URL" onclick="copyFrom(this,'lcConnStrataUrl')">复制</button></div> <!-- Strata Base URL 行 -->
+<div class="row"><label>Strata Key</label><input class="conn-input" id="lcConnStrataKey" type="text" readonly value=""><button title="复制 Strata API Key" onclick="copyFrom(this,'lcConnStrataKey')">复制</button></div> <!-- Strata 本地密钥行，值由主进程从本机配置注入 -->
+<div class="row"><label>Maya</label><input class="conn-input" id="lcConnMayaUrl" type="text" readonly value="http://127.0.0.1:8080/v1"><button title="复制 Maya Base URL" onclick="copyFrom(this,'lcConnMayaUrl')">复制</button></div> <!-- Maya Base URL 行 -->
+<div class="row"><label>Maya Key</label><input class="conn-input" id="lcConnMayaKey" type="text" readonly value=""><button title="复制 Maya API Key" onclick="copyFrom(this,'lcConnMayaKey')">复制</button></div> <!-- Maya 本地密钥行，值由主进程从本机配置注入 -->
+<div class="row"><span class="hint">模型 ID 加 STRATA_ / MAYA_ 前缀；两个网关都只监听本机回环，其他机器无法直连</span></div> <!-- 模型前缀与监听范围说明 -->
+</div> <!-- 连接信息卡片结束 -->
+</div> <!-- 连接信息子页结束 -->
+<div class="lb-page" id="lcPage-config"> <!-- 配置子页 -->
+<div class="card"> <!-- 网关配置卡片，只读展示 localmodels/config.json 内容 -->
+<div class="row"><label>网关配置</label><button title="重新读取 localmodels/config.json" id="lcCfgReload">重新读取</button><span class="hint">配置写入请改 localmodels/config.json，改完点刷新状态</span></div> <!-- 配置操作行，提示写入路径 -->
+<div id="lcCfgList" class="lb-form"><div class="lb-empty">正在读取配置…</div></div> <!-- 配置只读列表容器 -->
+</div> <!-- 网关配置卡片结束 -->
+</div> <!-- 配置子页结束 -->
+<div class="card"><pre id="lcResult">等待操作...</pre></div> <!-- 注册与操作结果输出区 -->
+</section> <!-- 本地模型面板结束 -->
+<div class="dock"> <button data-section="gateway" data-name="网关控制" title="网关控制">⌂</button> <button data-section="loomy" data-name="Loomy 桥接" title="Loomy 桥接">◉</button> <button data-section="tianyi" data-name="天翼 token 池" title="天翼 token 池">◇</button> <button data-section="wb2api" data-name="WorkBuddy 池" title="WorkBuddy 池">◈</button> <button data-section="local" data-name="本地模型" title="本地模型">▦</button> <button data-section="relay" data-name="模型转发" title="模型转发">⇄</button> <button data-section="chat" data-name="对话" title="对话">◫</button> </div> <!-- 底部玻璃停靠栏，新增模型转发板块 -->
 <div id="versionFooter" class="version-footer">v0.01 · © 2026 CuillaUI · MIT</div> <!-- 底部版本号与版权信息 -->
 <a id="repoLink" class="repo-footer" href="https://github.com/CuillaUI/AIReverseProxy" target="_blank" rel="noopener noreferrer" title="在浏览器中打开 GitHub 仓库">GitHub · CuillaUI/AIReverseProxy</a> <!-- 底部左侧 GitHub 仓库链接 -->
 <div id="sessionMenu" class="context-menu hidden"><button title="删除选中的对话记录" id="sessionDelete">删除此对话记录</button></div> <!-- 会话右键菜单 -->
 <div id="detailOverlay" class="detail-overlay hidden"> <div id="detailSheet" class="detail-sheet"> <div class="detail-head"><h2 id="detailTitle"></h2><button id="detailClose" title="关闭详情">关闭</button></div> <pre id="detailBody"></pre> </div> </div> <!-- 原位放大详情视图 -->
 <script> // 页面脚本开始
 const $ = (selector) => document.querySelector(selector); // 定义快捷元素选择器
-const tabs = ['gateway', 'chat', 'scan', 'config', 'history', 'logs', 'build', 'quota', 'selectors']; // 标签顺序与左侧菜单一致，选择器维护放在最后
+const tabs = ['gateway', 'loomy', 'tianyi', 'wb2api', 'local', 'relay', 'chat']; // 导航板块：网关控制、Loomy、天翼池、WorkBuddy 池、本地模型、模型转发（三网关）、对话
+const GW_PAGES = ['gateway', 'scan', 'config', 'history', 'logs', 'build', 'quota', 'selectors']; // 网关控制内部子页清单，与子标签按钮一一对应
+let gwPage = 'gateway'; // 当前选中的网关控制子页名
+function gwShow(name) { // 切换网关控制内部子页
+  if (!GW_PAGES.includes(name)) return; // 非法子页名直接忽略
+  gwPage = name; // 记录当前子页
+  document.querySelectorAll('#gwSeg button').forEach((b) => b.classList.toggle('active', b.dataset.gw === name)); // 同步子标签选中态
+  document.querySelectorAll('.gw-page').forEach((p) => p.classList.toggle('active', p.id === 'gwPage-' + name)); // 显示对应子页
+  if (name === 'config') loadConfig(); // 进入配置页时刷新表单
+  if (name === 'logs') loadLogs(); // 进入日志页时刷新文件列表
+  if (name === 'selectors') loadOverrideSites(); // 进入选择器页时刷新站点下拉
+} // 网关控制子页切换结束
 function moveIndicatorToButton(btn, preview) { // 定义把玻璃胶囊移动到指定按钮的函数
   if (!btn) return; // 按钮不存在时返回
   const box = $('.tabs'); // 取得标签栏容器
@@ -266,7 +574,12 @@ function show(section) { // 定义切换面板显示的函数
   setNavCollapsed(section === 'chat'); // 切换到对话时自动收起导航，其他页面自动展开
   moveIndicator(section); // 移动液态玻璃选中指示器
   if (section === 'chat') loadSessions(); // 切到对话标签时刷新会话列表
-  if (section === 'selectors') loadOverrideSites(); // 切到选择器维护标签时刷新站点列表
+  if (section === 'loomy') lbEnter(); // 切到 Loomy 桥接标签时立即刷新网关状态与当前子页
+  if (section === 'tianyi') tyEnter(); // 切到天翼 token 池标签时立即刷新网关状态与当前子页
+  if (section === 'wb2api') wbEnter(); // 切到 WorkBuddy 池标签时立即刷新网关状态与当前子页
+  if (section === 'local') lcEnter(); // 切到本地模型标签时立即刷新两个网关状态
+  if (section === 'relay') relayEnter(); // 切到模型转发标签时立即刷新三个网关状态
+  if (['loomy', 'tianyi', 'wb2api', 'local', 'relay'].includes(section)) fillConnInfo(); // 切到桥接/本地模型面板时刷新连接信息
 } // 面板切换函数结束
 function setNavCollapsed(collapsed) { // 定义收起或展开左侧导航的函数
   document.body.classList.toggle('nav-collapsed', collapsed); // 切换页面网格与菜单图标样式
@@ -278,6 +591,7 @@ function setNavCollapsed(collapsed) { // 定义收起或展开左侧导航的函
 } // 导航切换函数结束
 $('#navToggle').onclick = () => setNavCollapsed(!document.body.classList.contains('nav-collapsed')); // 点击切换导航收起状态
 for (const name of tabs) $('#tab' + name.charAt(0).toUpperCase() + name.slice(1)).onclick = () => show(name); // 注册所有标签点击事件
+document.querySelectorAll('#gwSeg button').forEach((btn) => { btn.onclick = () => gwShow(btn.dataset.gw); }); // 注册网关控制内部子标签点击事件
 document.querySelectorAll('.tabs button:not(#navToggle)').forEach((btn) => { // 遍历标签按钮绑定鼠标跟随效果，排除导航切换按钮
   btn.addEventListener('mouseenter', () => moveIndicatorToButton(btn, true)); // 悬停时玻璃胶囊预览移动到当前按钮
   btn.addEventListener('mousemove', (e) => { const r = btn.getBoundingClientRect(); const ind = $('#tabIndicator'); ind.style.setProperty('--gx', (e.clientX - r.left) + 'px'); ind.style.setProperty('--gy', (e.clientY - r.top) + 'px'); }); // 高光跟随鼠标位置
@@ -471,19 +785,40 @@ function setPingModels(models) { // 定义填充 Ping 模型下拉框的函数
   } // 遍历结束
   if (list.some((m) => m.id === current)) box.value = current; // 旧选中项仍存在时保留选择
 } // 填充函数结束
-function setChatModels(models) { // 定义填充对话模型下拉框的函数
+let chatBridgeModels = []; // 保存当前已启用桥接服务返回的模型列表，供对话下拉框分组显示
+const RELAY_SOURCES = ['freellmiproxy', '9routerproxy', 'omnirouteproxy', 'localmodels']; // 各转发模块的 source 标识，分组渲染与数量统计共用
+
+function setChatModels(models) { // 定义填充对话模型下拉框的函数：主网关模型 + 桥接模型分组
   const site = $('#loginSite').value || $('#cfgSite').value || 'deepseek'; // 取得当前站点用于兜底模型列表
-  const list = normalizeModels(models, site); // 统一模型数据格式
+  const list = normalizeModels(models, site); // 统一主网关模型数据格式
   const box = $('#chatModelSelect'); // 取得下拉框
   const current = box.value; // 保存当前选中模型
   box.innerHTML = ''; // 清空旧选项
-  for (const m of list) { // 遍历模型列表
+  for (const m of list) { // 遍历主网关模型列表
     const opt = document.createElement('option'); // 创建选项
     opt.value = m.id; // 设置选项值为模型 id
     opt.textContent = m.name; // 设置显示文本为模型名称
     box.appendChild(opt); // 追加选项
   } // 遍历结束
-  if (list.some((m) => m.id === current)) box.value = current; // 旧选中项仍存在时保留选择
+  const groups = { loomy: [], tianyi: [], wb2api: [], freellmiproxy: [], '9routerproxy': [], omnirouteproxy: [], localmodels: [] }; // 按来源分组：三个既有桥接 + 各转发模块（localmodels 含 Strata/Maya）
+  const knownSources = ['loomy', 'wb2api'].concat(RELAY_SOURCES); // 已知来源清单，未知 source 需兜底避免归错组
+  for (const b of chatBridgeModels) { // 遍历桥接模型
+    if (!b || !b.id) continue; // 跳过无效项
+    groups[knownSources.includes(b.source) ? b.source : 'tianyi'].push(b); // 归入对应分组，未知来源兜底进天翼组保持旧行为
+  } // 分组结束
+  for (const [source, label] of [['loomy', '桥接 · Loomy'], ['tianyi', '桥接 · 天翼'], ['wb2api', '桥接 · WorkBuddy'], ['freellmiproxy', '转发 · FreeLLM'], ['9routerproxy', '转发 · 9Router'], ['omnirouteproxy', '转发 · OmniRoute'], ['localmodels', '转发 · 本地模型']]) { // 遍历分组标签：三个桥接 + 各转发模块
+    if (!groups[source].length) continue; // 空分组不显示
+    const group = document.createElement('optgroup'); // 创建分组节点
+    group.label = label; // 设置分组显示名
+    for (const b of groups[source]) { // 遍历该组模型
+      const opt = document.createElement('option'); // 创建选项
+      opt.value = b.id; // 使用带前缀的注册 ID，发送时据此路由
+      opt.textContent = b.name || b.id; // 显示桥接返回的模型名
+      group.appendChild(opt); // 追加到分组
+    } // 模型遍历结束
+    box.appendChild(group); // 追加分组到下拉框
+  } // 分组渲染结束
+  if (list.concat(chatBridgeModels).some((m) => m.id === current)) box.value = current; // 旧选中项仍存在时保留选择
 } // 对话模型填充函数结束
 async function ensureGateway() { // 定义网关启动状态检查函数
   try { // 尝试探测网关健康接口
@@ -834,6 +1169,9 @@ function renderChat() { // 定义重绘对话内容的函数
 function inferSessionSite(s) { // 定义推断旧会话站点标识的函数
   if (s.site) return s.site; // 新会话已有站点字段时直接使用
   const model = String(s.model || '').toLowerCase(); // 规范化模型名便于前缀匹配
+  if (model.startsWith('loomybridge_')) return 'loomy'; // Loomy 桥接会话归入 Loomy 分组
+  if (model.startsWith('tianyi_')) return 'tianyi'; // 天翼桥接会话归入天翼分组
+  if (model.startsWith('wb2api_')) return 'wb2api'; // WorkBuddy 桥接会话归入 WorkBuddy 分组
   if (model.startsWith('deepseek')) return 'deepseek'; // DeepSeek 模型推断为 deepseek
   if (model.startsWith('qwen')) return 'qwen'; // 通义千问模型推断为 qwen
   if (model.startsWith('doubao')) return 'doubao'; // 豆包模型推断为 doubao
@@ -908,18 +1246,31 @@ async function loadSessions() { // 定义加载会话列表的函数
     box.appendChild(group); // 追加站点分组到列表
   } // 分组遍历结束
 } // 会话加载函数结束
-async function loadModels(siteArg) { // 定义加载模型列表的函数；siteArg 省略时取配置里的生效站点
+async function loadModels(siteArg) { // 定义加载模型列表的函数：主网关模型 + 当前已启用桥接模型
   const site = String(siteArg || '').trim() || $('#cfgSite').value || 'deepseek'; // 显式指定要查询的站点，避免把别站点的模型缓存到当前站点名下
-  const res = await window.api.request({ method: 'GET', path: '/v1/models?site=' + encodeURIComponent(site) }); // 请求指定站点的模型列表
-  if (res.status !== 200) return; // 网关未就绪时返回
-  const data = JSON.parse(res.text); // 解析模型列表
-  const models = (data.data || []).map((m) => ({ id: m.id, name: m.name || m.id })).filter((m) => m.id); // 提取模型 id 与显示名称
-  if (models.length === 0) models.push({ id: defaultModel(site), name: defaultModel(site) }); // 列表为空时用该站点的默认模型
+  let models = []; // 初始化主网关模型列表
+  try { // 主网关未启动时仍可显示桥接模型
+    const res = await window.api.request({ method: 'GET', path: '/v1/models?site=' + encodeURIComponent(site) }); // 请求指定站点的模型列表
+    if (res.status === 200) { // 网关就绪才解析
+      const data = JSON.parse(res.text); // 解析模型列表
+      models = (data.data || []).map((m) => ({ id: m.id, name: m.name || m.id })).filter((m) => m.id); // 提取模型 id 与显示名称
+    } // 解析结束
+  } catch (e) { /* 主网关不可用时忽略，仅展示桥接模型 */ } // 异常容错
+  try { // 查询已运行桥接服务的模型
+    const res = await window.api.bridgeModels(); // 主进程按服务运行状态返回模型
+    chatBridgeModels = res && res.ok ? (res.models || []) : []; // 保存桥接模型列表
+  } catch (e) { chatBridgeModels = []; } // 查询失败时视为无桥接模型
+  const loomyCount = chatBridgeModels.filter((b) => b.source === 'loomy').length; // 统计 Loomy 模型数
+  const tianyiCount = chatBridgeModels.filter((b) => b.source === 'tianyi').length; // 统计天翼模型数
+  const wb2apiCount = chatBridgeModels.filter((b) => b.source === 'wb2api').length; // 统计 WorkBuddy 模型数
+  const relayCount = chatBridgeModels.filter((b) => RELAY_SOURCES.includes(b.source)).length; // 统计三个模型转发网关的模型数
+  $('#chatBridgeHint').textContent = chatBridgeModels.length ? '桥接已启用：Loomy ' + loomyCount + ' 个 · 天翼 ' + tianyiCount + ' 个 · WorkBuddy ' + wb2apiCount + ' 个 · 转发 ' + relayCount + ' 个' : '桥接未启用或未启动网关'; // 更新桥接状态提示，含转发网关计数
+  if (models.length === 0) models.push({ id: defaultModel(site), name: defaultModel(site) }); // 主网关无模型时用该站点默认模型占位
   rememberModels(site, models); // 把结果记在该站点名下
   const active = $('#loginSite').value || site; // 读取下拉框此刻选中的站点
   if (active !== site) return; // 用户已经切走时只缓存不刷界面，避免异步回来把列表改回旧站点
-  setChatModels(models); // 填充对话模型下拉框
-  setPingModels(models); // 同步填充 Ping 模型下拉框
+  setChatModels(models); // 填充对话模型下拉框，含桥接分组
+  setPingModels(models); // 同步填充 Ping 模型下拉框，不把桥接模型混入 Ping
 } // 模型加载函数结束
 $('#chatModelsRefresh').onclick = () => loadModels(); // 刷新模型按钮：按当前生效站点重新拉取
 $('#sessionDelete').onclick = async () => { // 注册右键菜单删除按钮事件
@@ -977,14 +1328,16 @@ $('#chatSend').onclick = async () => { // 注册发送按钮
   const btn = $('#chatSend'); // 保存按钮引用
   btn.disabled = true; // 发送期间禁用按钮
   try { // 开始请求模型
+    const isBridge = model.startsWith('LOOMYBRIDGE_') || model.startsWith('TIANYI_') || model.startsWith('WB2API_'); // 按注册前缀判断是否桥接模型
     if ($('#chatUseStream').checked) { // 流式模式
       appendBubble('assistant', '', 'chatStreamBubble'); // 创建空助手气泡
       streamTarget = '#chatStreamBubble'; // 把流式数据指向该气泡
-      await window.api.gatewayStream(body); // 发起流式对话
+      if (isBridge) await window.api.bridgeStream(body); // 桥接模型走前缀路由的流式接口
+      else await window.api.gatewayStream(body); // 主网关模型走原有流式接口
       const reply = $('#chatStreamBubble').textContent.replace(/\n\[流式响应结束\]\n?/, ''); // 去掉结束标记
       chatMessages.push({ role: 'assistant', content: reply }); // 记录助手回复
     } else { // 非流式模式
-      const res = await window.api.request({ method: 'POST', path: '/v1/chat/completions', body: body }); // 发起普通对话
+      const res = isBridge ? await window.api.bridgeChat(body) : await window.api.request({ method: 'POST', path: '/v1/chat/completions', body: body }); // 按来源选择对话接口
       if (res.status === 200) { // 成功时解析回复
         const data = JSON.parse(res.text); // 解析响应 JSON
         const reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || ''; // 提取回复文本
@@ -1131,6 +1484,1075 @@ loadOverrideSites(); // 页面加载时填充站点选择器维护页
 loadConfig().then(() => loadModels()); // 先读配置拿到生效站点，再按该站点拉模型列表，避免启动瞬间把别站点的模型缓存进来
 loadLogs(); // 页面加载时读取日志列表
 loadVersion(); // 页面加载时读取版本号与版权信息
+
+// ==================== Loomy 桥接面板脚本 ====================
+// 数据全部经 loomy:* IPC 白名单获取，渲染层不接触文件系统与子进程。
+const LB_FMT = (v) => (v === undefined || v === null ? '—' : Number(v).toLocaleString('zh-CN')); // 数字格式化，空值显示破折号
+let lbPage = 'models'; // 当前选中的子页名
+
+function lbOut(text) { $('#lbResult').textContent = text; } // 把操作结果写入底部输出区
+function lbEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); } // HTML 转义，防止日志内容注入界面
+
+document.querySelectorAll('#lbSeg button').forEach((btn) => { // 遍历分段子标签按钮
+  btn.onclick = () => { // 绑定点击切换
+    lbPage = btn.dataset.lb; // 记录当前子页
+    document.querySelectorAll('#lbSeg button').forEach((b) => b.classList.toggle('active', b === btn)); // 同步选中态
+    document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('active', p.id === 'lbPage-' + lbPage)); // 显示对应子页
+    if (lbPage === 'models') lbLoadModels(); // 切到模型页时加载目录
+    if (lbPage === 'points') lbLoadPoints(); // 切到积分页时加载流水
+    if (lbPage === 'accounts') lbLoadAccounts(); // 切到账号页时加载账号池
+    if (lbPage === 'config') lbLoadConfig(); // 切到配置页时加载表单
+    if (lbPage === 'logs') lbLoadLogs(); // 切到日志页时加载审计日志
+  }; // 点击切换结束
+}); // 分段按钮绑定结束
+
+async function lbStatus() { // 刷新网关状态胶囊与状态行
+  try { // 捕获 IPC 异常
+    const s = await window.api.loomyStatus(); // 查询综合状态
+    const chip = $('#lbChip'); // 取得状态胶囊
+    chip.className = 'lb-chip ' + (s.running ? (s.health && s.health.status === 'ok' ? 'on' : 'wait') : 'off'); // 按运行与健康结果着色
+    chip.textContent = s.running ? (s.health && s.health.status === 'blocked' ? '已熔断' : '运行中') : '已停止'; // 状态文字
+    $('#lbSession').textContent = s.session.ok ? '已登录' : '未登录'; // 登录状态文字
+    $('#lbSession').style.color = s.session.ok ? '#16a34a' : '#dc2626'; // 登录状态着色
+    $('#lbAccount').textContent = s.session.account || ''; // 显示当前 Loomy 账号名（客户端已脱敏的手机号），无则留空不占位
+    $('#lbHealth').textContent = s.health ? (s.health.status === 'ok' ? '正常' : s.health.status === 'blocked' ? '已熔断' : '异常') : '—'; // 健康文字
+    $('#lbAddr').textContent = s.addr; // 监听地址
+    $('#lbStart').disabled = s.running; // 运行时禁用启动
+    $('#lbStop').disabled = !s.running; // 停止时禁用停止
+    return s; // 返回状态供调用方复用
+  } catch (e) { lbOut('状态查询失败：' + e.message); return null; } // 异常时提示
+} // 状态刷新结束
+
+async function lbOverview() { // 加载概览三指标与限流余量
+  try { // 捕获积分查询异常
+    const pts = await window.api.loomyQuery('/v1/points'); // 查询积分面板
+    if (pts.status === 200 && pts.data) { $('#lbBalance').textContent = LB_FMT(pts.data.availableBalance); $('#lbDaily').textContent = LB_FMT(pts.data.dailyBalance); } // 写入可用积分与每日额度
+  } catch (e) { /* 网关未就绪时保持破折号 */ } // 积分异常忽略
+  try { // 捕获模型查询异常
+    const models = await window.api.loomyQuery('/v1/models'); // 查询模型目录
+    if (models.status === 200 && models.data) $('#lbModelCount').textContent = String((models.data.data || []).length); // 写入白名单模型数量
+  } catch (e) { /* 网关未就绪时保持破折号 */ } // 模型异常忽略
+  try { // 捕获账号视图异常
+    const acct = await window.api.loomyQuery('/v1/account'); // 查询限流与熔断视图
+    if (acct.status === 200 && acct.data) $('#lbRate').textContent = acct.data.rate_remaining + ' / ' + acct.data.rate_limit_per_minute; // 写入限流余量
+  } catch (e) { /* 网关未就绪时保持破折号 */ } // 限流异常忽略
+} // 概览加载结束
+
+async function lbLoadModels() { // 加载白名单模型网格
+  const box = $('#lbModelList'); // 取得网格容器
+  box.innerHTML = '<div class="lb-empty">正在加载…</div>'; // 先显示加载中
+  try { // 捕获查询异常
+    const res = await window.api.loomyQuery('/v1/models'); // 查询模型目录
+    const list = res.status === 200 && res.data ? (res.data.data || []) : []; // 提取模型数组
+    if (!list.length) { box.innerHTML = '<div class="lb-empty">网关未运行或白名单为空</div>'; return; } // 空状态提示
+    box.innerHTML = list.map((m) => { // 生成模型卡片
+      const caps = m.capabilities || {}; // 取出能力标记
+      const tags = [ // 能力标签数组
+        caps.function_calling ? '<span class="lb-tag">工具调用</span>' : '', // 工具调用标签
+        caps.vision ? '<span class="lb-tag">图片输入</span>' : '', // 图片输入标签
+        caps.reasoning ? '<span class="lb-tag">思考模式</span>' : '' // 思考模式标签
+      ].join(''); // 合并标签
+      const ctx = m.context_length ? '上下文 ' + LB_FMT(m.context_length) : ''; // 上下文长度文本
+      const sub = m.subscribed === false ? '<span class="lb-danger">未订阅</span> ' : '<span class="lb-tag">已订阅</span> '; // 订阅状态标签，未订阅用红色提示
+      return '<div class="lb-model-item"><div class="lb-model-id">' + lbEsc(m.id) + '</div><div class="lb-model-name">' + lbEsc(m.name || '') + '</div><div class="lb-model-meta">' + sub + tags + ctx + '</div></div>'; // 返回卡片 HTML，含订阅状态
+    }).join(''); // 写入网格
+  } catch (e) { box.innerHTML = '<div class="lb-empty">加载失败，请先启动网关</div>'; } // 异常时空状态
+} // 模型加载结束
+
+async function lbLoadPoints() { // 加载积分三数字与流水
+  try { // 捕获查询异常
+    const res = await window.api.loomyQuery('/v1/points'); // 查询积分面板
+    if (res.status !== 200 || !res.data) throw new Error('网关未运行'); // 未就绪时抛出
+    const pts = res.data; // 取出积分数据
+    $('#lbPtAvailable').textContent = LB_FMT(pts.availableBalance); // 写入可用积分
+    $('#lbPtBalance').textContent = LB_FMT(pts.balance); // 写入总余额
+    $('#lbPtDaily').textContent = LB_FMT(pts.dailyBalance); // 写入每日额度
+    const rows = pts.records || []; // 取出流水数组
+    $('#lbRecords').innerHTML = rows.length ? rows.map((r) => { // 生成流水行
+      const credit = r.direction === 'credit'; // 判断是否收入
+      return '<div class="lb-record"><span>' + lbEsc(r.createdAt || '') + '　' + lbEsc(r.modelName || '') + '</span><span class="' + (credit ? 'lb-credit' : 'lb-debit') + '">' + (credit ? '+' : '-') + LB_FMT(r.pointsActual) + '</span></div>'; // 返回流水 HTML
+    }).join('') : '<div class="lb-empty">暂无流水记录</div>'; // 空状态
+  } catch (e) { lbOut('积分查询失败：请先启动网关'); } // 异常提示
+} // 积分加载结束
+
+function lbAcctRow(a) { // 生成单个账号的表格行
+  const name = lbEsc(a.name); // 转义账号名：双引号已转，作为 data 属性值安全（单引号无需转义）
+  const switchHtml = a.enabled // 启停开关：放在状态列，无需横向滚动即可选定账号是否参与调度
+    ? '<button class="lb-switch on" data-act="disable" data-name="' + name + '" title="点击停用：停用后该账号不参与调度；只留一个启用即固定使用它">● 启用</button>' // 启用态，点击即停用
+    : '<button class="lb-switch off" data-act="enable" data-name="' + name + '" title="点击启用：启用后该账号参与调度">○ 停用</button>'; // 停用态，点击即启用
+  const state = switchHtml + (a.enabled && a.in_cooldown ? ' <span class="lb-danger">冷却 ' + Math.round(a.cooldown_seconds_left) + 's</span>' : ''); // 状态列：开关加冷却提示
+  const session = a.session ? (a.session_days_left != null ? a.session_days_left + ' 天' : '有效') : '<span class="lb-danger">无</span>'; // 会话列：剩余天数或缺失标记
+  const balance = a.available != null ? LB_FMT(a.available) : '—'; // 可用积分列
+  const sched = a.source === 'client' ? '客户端' : '池内'; // 调度来源列
+  const acts = [ // 操作按钮数组：参数走 data 属性并配合事件委托，避免内联脚本被账号名单引号刺穿
+    '<button title="强制重新登录并刷新额度" data-act="renew" data-name="' + name + '">续期</button>', // 续期按钮
+    '<button title="查看设备标识" data-act="identity" data-name="' + name + '">标识</button>', // 查看标识按钮
+    '<button title="重绑设备标识并强制重登" data-act="rebind" data-name="' + name + '">重绑</button>', // 重绑按钮
+    '<button title="从账号池删除该账号" class="lb-danger" data-act="remove" data-name="' + name + '">删除</button>' // 删除按钮，悬停提示后果
+  ].join(''); // 合并操作按钮
+  return '<tr><td>' + name + '</td><td>' + lbEsc(a.loginid || '—') + '</td><td>' + state + '</td><td>' + session + '</td><td class="num">' + balance + '</td><td>' + sched + '</td><td>' + acts + '</td></tr>'; // 返回表格行 HTML
+} // 账号行生成结束
+
+$('#lbAcctBody').addEventListener('click', (e) => { // 账号表操作统一走事件委托：tbody 不随行重建，按钮重建也不丢绑定
+  const btn = e.target.closest('button[data-act]'); // 向上寻找带操作属性的按钮
+  if (!btn) return; // 点到单元格等非操作元素时忽略
+  lbAcctAct(btn.dataset.act, btn.dataset.name); // 从 data 属性取操作与账号名，不经字符串拼接，免疫单引号注入
+}); // 账号表委托绑定结束
+
+async function lbLoadAccounts() { // 加载账号池表格与汇总
+  try { // 捕获查询异常
+    const res = await window.api.loomyQuery('/v1/admin/accounts'); // 查询账号池脱敏快照
+    if (res.status !== 200 || !res.data) throw new Error('网关未运行'); // 未就绪时抛出
+    const snap = res.data; // 取出快照
+    $('#lbPoolSummary').textContent = '策略 ' + (snap.strategy || '—') + ' · 共 ' + (snap.count || 0) + ' 个 · 可用 ' + (snap.usable || 0) + ' 个'; // 写入池汇总
+    const rows = snap.accounts || []; // 取出账号数组
+    $('#lbAcctBody').innerHTML = rows.length ? rows.map(lbAcctRow).join('') : '<tr><td colspan="7" class="lb-empty">账号池为空，可在下方新增</td></tr>'; // 写入表格或空状态
+  } catch (e) { $('#lbAcctBody').innerHTML = '<tr><td colspan="7" class="lb-empty">加载失败，请先启动网关</td></tr>'; } // 异常空状态
+} // 账号池加载结束
+
+async function lbAcctAct(action, name) { // 执行账号行内操作，action 为语义名，内部映射到管理端点
+  const map = { // 语义操作到端点与载荷的映射
+    renew: ['/v1/admin/accounts/renew', { name: name }], // 续期：强制重登并刷新额度
+    identity: ['/v1/admin/accounts/identity', { name: name }], // 查看设备标识
+    rebind: ['/v1/admin/accounts/identity', { name: name, regenerate: true }], // 重绑：生成新设备并强制重登
+    enable: ['/v1/admin/accounts/update', { name: name, enabled: true }], // 启用账号
+    disable: ['/v1/admin/accounts/update', { name: name, enabled: false }], // 停用账号
+    remove: ['/v1/admin/accounts/remove', { name: name }] // 删除账号
+  }; // 映射结束
+  if (!map[action]) return; // 未知操作直接返回
+  if (action === 'remove' && !confirm('确定删除账号「' + name + '」？\n\n该账号的会话与设备标识将一并从 accounts.json 移除，不可恢复。')) return; // 删除为不可逆操作，必须二次确认并说明后果
+  if (action === 'rebind' && !confirm('确定重绑「' + name + '」的设备标识？\n\n将生成全新设备标识并强制重新登录，原会话立即失效。')) return; // 重绑会作废旧会话，必须二次确认
+  try { // 捕获调用异常
+    lbOut('正在执行：' + action + ' @ ' + name + '…'); // 先提示进行中
+    const res = await window.api.loomyAdmin(map[action][0], map[action][1]); // 调用管理端点
+    const connErr = lbConnErr(res); // 识别连接类失败
+    if (connErr) { lbOut(connErr); return; } // 网关未运行时给出可操作提示
+    lbOut(JSON.stringify(res.data || { error: '无响应' }, null, 2)); // 展示返回结果
+    if (action === 'identity' && res.status === 200 && res.data && res.data.identity) lbOut('设备标识：\n' + JSON.stringify(res.data.identity, null, 2)); // 标识查看时单独展示标识视图
+    await lbLoadAccounts(); // 操作后刷新账号池表格
+  } catch (e) { lbOut('操作失败：' + e.message); } // 异常提示
+} // 账号操作结束
+
+$('#lbAcctAdd').onclick = () => { // 账号池操作行的新增按钮：定位到下方新增账号表单并聚焦账号名输入
+  $('#lbNewName').scrollIntoView({ block: 'center', behavior: 'smooth' }); // 平滑滚动到表单位于视口中央
+  $('#lbNewName').focus(); // 聚焦账号名输入框，直接可输入
+}; // 新增账号定位结束
+$('#lbSessionRead').onclick = async () => { // 一键读取客户端登录态会话按钮
+  const r = await window.api.loomyClientSession(); // 调用主进程读取客户端登录态
+  if (!r.ok) { lbOut('读取失败：' + (r.msg || '未知原因')); return; } // 失败时提示原因（含文件路径便于排查）
+  $('#lbNewSession').value = r.session; // 填充 32 位会话令牌
+  if (!$('#lbNewPhone').value && r.phone) $('#lbNewPhone').value = r.phone; // 手机号输入框为空时顺带回填脱敏号供核对（发码仍需真实手机号）
+  lbOut('已读取当前客户端会话（账号 ' + (r.phone || '未知') + '），可直接点“添加”'); // 提示完成
+}; // 一键读取结束
+function lbConnErr(res) { // 识别管理请求的连接类失败并返回可操作提示，未命中返回 null
+  const err = res && res.data && res.data.error ? String(res.data.error) : ''; // 提取错误文本
+  if ((res && res.status === 0) || /ECONNREFUSED|ECONNRESET|timeout|超时/i.test(err)) { // 状态 0 或连接类错误文本
+    return '网关未运行或已退出：请先到面板顶部点「启动」，再执行本操作'; // 给出下一步动作
+  } // 命中结束
+  return null; // 其它错误交给调用方原样展示
+} // 连接错误识别结束
+
+$('#lbAcctCreate').onclick = async () => { // 新增账号按钮
+  const name = $('#lbNewName').value.trim(); // 读取账号名
+  const phone = $('#lbNewPhone').value.trim(); // 读取手机号
+  const password = $('#lbNewPassword').value; // 读取密码
+  const session = $('#lbNewSession').value.trim(); // 读取会话
+  if (!name) { lbOut('请填写账号名'); return; } // 账号名必填
+  if (!password && !session) { lbOut('密码与会话至少填一项'); return; } // 密码与会话二选一必填
+  try { // 捕获调用异常
+    lbOut('正在新增账号 ' + name + '…'); // 提示进行中
+    const res = await window.api.loomyAdmin('/v1/admin/accounts', { name: name, loginid: phone, password: password, session: session, login: !!password }); // 提交新增，带密码时要求立即登录
+    const connErr = lbConnErr(res); // 识别连接类失败
+    if (connErr) { lbOut(connErr); return; } // 网关未运行时给出可操作提示，不展示裸错误
+    lbOut(JSON.stringify(res.data || { error: '无响应' }, null, 2)); // 展示返回结果
+    if (res.status === 200) { // 成功才清空表单
+      $('#lbNewName').value = ''; $('#lbNewPhone').value = ''; $('#lbNewPassword').value = ''; $('#lbNewSession').value = ''; // 清空四个输入框
+      await lbLoadAccounts(); // 刷新账号池表格
+    } // 失败时保留已填内容，用户可直接修正重试
+  } catch (e) { lbOut('新增失败：' + e.message); } // 异常提示
+}; // 新增账号结束
+
+const LB_CFG_FIELDS = [ // 配置表单字段定义：[键名, 标签, 类型]
+  ['listen_port', '监听端口', 'number'], // 端口
+  ['loomy_version', 'Loomy 客户端版本', 'text'], // 客户端版本头
+  ['rate_limit_per_minute', '每分钟请求上限', 'number'], // 限流阈值
+  ['min_available_balance', '熔断余额下限', 'number'], // 余额熔断阈值
+  ['max_consecutive_auth_failures', '鉴权失败熔断次数', 'number'], // 鉴权熔断阈值
+  ['max_consecutive_upstream_errors', '上游错误熔断次数', 'number'], // 上游熔断阈值
+  ['session_ttl_seconds', '登录态重读秒数', 'number'], // 登录态缓存时长
+  ['balance_cache_seconds', '余额缓存秒数', 'number'], // 余额缓存时长
+  ['allow_image_models', '生图端点（0关 1开）', 'number'] // 生图开关
+]; // 字段定义结束
+
+async function lbLoadConfig() { // 加载配置表单
+  try { // 捕获读取异常
+    const cfg = await window.api.loomyConfigGet(); // 读取配置（主进程已剔除本地密钥）
+    if (cfg && cfg.__corrupt) { // 配置文件损坏：锁定保存防止把残缺内容写回覆盖
+      $('#lbCfgForm').innerHTML = '<div class="row"><label>配置状态</label><span class="lb-danger">配置文件损坏，保存已锁定；请先手动修复 loomy\\config.json 后重新进入本页</span></div>'; // 表单区替换为损坏告警
+      $('#lbCfgSave').disabled = true; // 禁用保存按钮，杜绝静默覆盖丢字段
+      return; // 结束渲染
+    } // 损坏处理结束
+    $('#lbCfgSave').disabled = false; // 正常配置恢复保存按钮可用
+    let html = LB_CFG_FIELDS.map((f) => { // 生成普通字段
+      const raw = cfg[f[0]]; // 取出字段值
+      const shown = f[0] === 'allow_image_models' ? (raw ? 1 : 0) : (raw == null ? '' : raw); // 布尔开关转 0/1 显示
+      return '<div class="row"><label>' + f[1] + '</label><input data-key="' + f[0] + '" type="' + f[2] + '" value="' + lbEsc(shown) + '"></div>'; // 返回表单项
+    }).join(''); // 合并字段
+    html += '<div class="row"><label>模型白名单（逗号分隔）</label><input data-key="model_whitelist" type="text" value="' + lbEsc((cfg.model_whitelist || []).join(', ')) + '"></div>'; // 追加白名单字段
+    html += '<div class="row"><label>监听地址</label><input class="lb-locked" type="text" value="127.0.0.1" disabled title="安全锁定：仅允许本机回环"></div>'; // 锁定监听地址
+    html += '<div class="row"><label>本地密钥</label><input class="lb-locked" type="text" value="••••••••••••" disabled title="安全锁定：界面不可修改"></div>'; // 锁定本地密钥
+    $('#lbCfgForm').innerHTML = html; // 写入表单
+  } catch (e) { lbOut('配置读取失败：' + e.message); } // 异常提示
+} // 配置加载结束
+
+$('#lbCfgSave').onclick = async () => { // 保存配置按钮
+  try { // 捕获收集异常
+    const cfg = {}; // 初始化待保存对象
+    document.querySelectorAll('#lbCfgForm input[data-key]').forEach((input) => { // 遍历表单输入
+      const key = input.dataset.key; // 读取字段名
+      if (key === 'model_whitelist') cfg[key] = input.value.split(',').map((s) => s.trim()).filter(Boolean); // 白名单拆成数组
+      else if (key === 'allow_image_models') cfg[key] = Number(input.value) === 1; // 生图开关转布尔
+      else if (input.type === 'number') { const raw = input.value.trim(); if (raw !== '') cfg[key] = Number(raw); } // 数字字段仅在非空时写入：清空表示保持原值，避免 Number('') 变 0 写出非法端口
+      else cfg[key] = input.value; // 文本字段直接赋值
+    }); // 表单遍历结束
+    const res = await window.api.loomyConfigSave(cfg); // 提交保存
+    lbOut(res.msg || '已保存'); // 展示结果
+  } catch (e) { lbOut('保存失败：' + e.message); } // 异常提示
+}; // 配置保存结束
+
+async function lbLoadLogs() { // 加载脱敏审计日志
+  try { // 捕获读取异常
+    const logs = await window.api.loomyLogs(100); // 读取最近 100 条
+    $('#lbLogList').innerHTML = logs.length ? logs.map((l) => { // 生成日志行
+      const detail = Object.entries(l).filter((k) => !['ts', 'event'].includes(k[0])).map((k) => k[0] + '=' + JSON.stringify(k[1])).join(' '); // 拼接详情，去掉时间与事件名
+      return '<div class="lb-log-row"><span class="lb-log-ts">' + lbEsc(l.ts || '') + '</span><span class="lb-log-event">' + lbEsc(l.event || '') + '</span><span class="lb-log-detail">' + lbEsc(detail) + '</span></div>'; // 返回日志行 HTML
+    }).join('') : '<div class="lb-empty">暂无日志，启动网关后产生记录</div>'; // 空状态
+  } catch (e) { $('#lbLogList').innerHTML = '<div class="lb-empty">日志读取失败</div>'; } // 异常空状态
+} // 日志加载结束
+
+$('#lbStart').onclick = async () => { // 启动网关按钮
+  const btn = $('#lbStart'); // 取按钮引用
+  btn.disabled = true; // 启动窗口期立即禁用，与主进程互斥锁双保险防重复点击
+  $('#lbChip').className = 'lb-chip wait'; $('#lbChip').textContent = '启动中'; // 先显示启动中状态
+  try { // 保证按钮最终恢复
+    const r = await window.api.loomyStart(); // 调用启动
+    lbOut(r.msg); // 展示结果（失败时含 stderr 真实根因）
+    await lbEnter(true); // 启动后强制刷新状态、当前子页与概览指标，避免停留在“未运行”空态
+  } finally { // 无论成败都恢复
+    btn.disabled = false; // 恢复按钮，运行态由 lbStatus 按实际状态再校准
+  } // 恢复结束
+}; // 启动按钮结束
+
+$('#lbStop').onclick = async () => { // 停止网关按钮
+  const btn = $('#lbStop'); // 取按钮引用
+  btn.disabled = true; // 停止期间禁用防止重复触发
+  try { // 保证按钮最终恢复
+    const r = await window.api.loomyStop(); // 调用停止
+    lbOut(r.msg); // 展示结果
+    await lbStatus(); // 刷新状态
+  } finally { // 无论成败都恢复
+    btn.disabled = false; // 恢复按钮，运行态由 lbStatus 按实际状态再校准
+  } // 恢复结束
+}; // 停止按钮结束
+
+$('#lbRefresh').onclick = lbStatus; // 刷新状态按钮直接绑定状态刷新
+$('#lbModelsRefresh').onclick = lbLoadModels; // 刷新模型目录按钮
+$('#lbPointsRefresh').onclick = lbLoadPoints; // 刷新积分按钮
+$('#lbPointsForce').onclick = async () => { // 回源刷新余额按钮
+  const res = await window.api.loomyAdmin('/v1/points/refresh', {}); // 调用刷新端点
+  lbOut(JSON.stringify(res.data || {})); // 展示结果
+  await lbLoadPoints(); // 重新加载积分
+}; // 回源刷新结束
+$('#lbPoolRefresh').onclick = lbLoadAccounts; // 刷新账号池按钮
+$('#lbLogsRefresh').onclick = lbLoadLogs; // 刷新日志按钮
+$('#lbDoctor').onclick = async () => { // 只读诊断按钮
+  lbOut('正在诊断…'); // 提示进行中
+  const r = await window.api.loomyDoctor(); // 运行诊断脚本
+  lbOut(r.output || '诊断无输出'); // 展示诊断全文
+}; // 诊断按钮结束
+$('#lbProbe').onclick = async () => { // 真实探测按钮
+  if (!confirm('探测会向 Loomy 发起一次真实调用，消耗少量积分（约 8 token）。继续？')) return; // 消耗积分的操作必须二次确认
+  lbOut('正在探测…'); // 提示进行中
+  const r = await window.api.loomyProbe(); // 发起探测
+  lbOut('HTTP ' + r.status + (r.mismatch ? '　模型回落标记：' + r.mismatch : '') + '\n\n' + (r.text || '')); // 展示状态、回落标记与响应片段
+}; // 探测按钮结束
+async function lbRegister(action, target) { // 注册或卸载桥接模型的公共流程，返回结果供调用方汇总
+  const verb = action === 'register' ? '注册' : '卸载'; // 操作动词
+  lbOut('正在' + verb + '…镜像备份中'); // 提示进行中
+  const r = await window.api.loomyRegister(action, target); // 调用注册脚本
+  lbOut((r.ok ? verb + '完成' : verb + '失败') + '\n\n' + (r.output || '')); // 展示本次结果与脚本输出
+  return r; // 返回原始结果，供批量操作汇总各目标状态
+} // 注册流程结束
+$('#lbRegWb').onclick = () => lbRegister('register', 'workbuddy'); // 注册到 WorkBuddy 按钮
+$('#lbRegDsh').onclick = () => lbRegister('register', 'dsh'); // 注册到 DeepSeek Harness 按钮
+$('#lbUninstall').onclick = async () => { // 卸载桥接模型按钮
+  if (!confirm('确定从 WorkBuddy 与 DeepSeek Harness 卸载全部桥接模型？\n\n只移除 LOOMYBRIDGE_ 前缀的条目，不影响你已有的模型配置；改动前会自动镜像备份。')) return; // 卸载为配置永久变更，二次确认并说明范围
+  const rWb = await lbRegister('uninstall', 'workbuddy'); // 先卸 WorkBuddy 并留存结果
+  const rDsh = await lbRegister('uninstall', 'dsh'); // 再卸 DeepSeek Harness 并留存结果
+  lbOut('WorkBuddy 卸载：' + (rWb.ok ? '完成' : '失败') + '\n' + (rWb.output || '') + '\n\nDeepSeek 卸载：' + (rDsh.ok ? '完成' : '失败') + '\n' + (rDsh.output || '')); // 汇总两个目标结果，任一失败都不会被后一次覆盖
+}; // 卸载按钮结束
+
+async function lbEnter(forceOverview) { // 进入 Loomy 面板时的初始化：刷新状态并按当前子页拉数据；forceOverview 为真时强制刷新概览
+  await lbStatus(); // 刷新状态胶囊与状态行（仅打 /health，不计入限流）
+  if (lbPage === 'models') lbLoadModels(); // 模型页拉目录
+  if (lbPage === 'points') lbLoadPoints(); // 积分页拉流水
+  if (lbPage === 'accounts') lbLoadAccounts(); // 账号页拉池状态
+  if (lbPage === 'config') lbLoadConfig(); // 配置页拉表单
+  if (lbPage === 'logs') lbLoadLogs(); // 日志页拉审计日志
+  lbOverviewOnce(forceOverview); // 概览三指标与限流余量按需刷新
+} // 进入面板结束
+
+let lbOverviewAt = 0; // 上次概览刷新时间戳，用于 60 秒节流
+function lbOverviewOnce(force) { // 概览刷新：受 60 秒节流保护，force 为真时绕过，保证启动成功后立即回填指标
+  const now = Date.now(); // 取当前时间
+  if (!force && now - lbOverviewAt < 60000) return; // 未强制且 60 秒内已刷过则跳过
+  lbOverviewAt = now; // 记录本次刷新时间
+  lbOverview(); // 执行概览加载
+} // 概览节流结束
+
+setInterval(() => { // 定时轮询：仅在面板可见时刷新，避免后台无谓 IPC
+  if (!$('#loomyPanel').classList.contains('hidden')) lbStatus(); // 面板可见才刷新状态
+}, 5000); // 轮询间隔 5 秒
+
+// ==================== 桥接连接信息（Base URL + API Key 展示与复制）====================
+async function copyText(text) { // 复制文本到剪贴板：优先主进程 clipboard（不依赖用户手势），失败退回页面剪贴板
+  try { const r = await window.api.clipboardWrite(text); if (r && r.ok) return true; } catch (e) { /* 通道不可用时继续走页面剪贴板 */ }
+  try { await navigator.clipboard.writeText(text); return true; } // 次选系统剪贴板
+  catch (e) { // 剪贴板不可用时退回隐藏文本域方案
+    const ta = document.createElement('textarea'); // 创建临时文本域
+    ta.value = text; document.body.appendChild(ta); ta.select(); // 插入页面并全选
+    const ok = document.execCommand('copy'); document.body.removeChild(ta); // 执行复制并移除
+    return ok;
+  }
+} // 复制函数结束
+// 行内复制入口：按元素 id 取值复制并给按钮短暂反馈，点即生效不依赖绑定时序
+function copyFrom(btn, id) { // 复制单个输入框
+  copyText(document.getElementById(id).value); // 取值并写入系统剪贴板
+  btn.textContent = '已复制'; // 立即反馈
+  setTimeout(() => { btn.textContent = '复制'; }, 1500); // 1.5 秒后恢复按钮文字
+} // 单框复制结束
+function copyAll(btn, a, b) { // 一键复制 Base URL 与 API Key 两行
+  copyText(document.getElementById(a).value + '\n' + document.getElementById(b).value); // 拼两行写入剪贴板
+  btn.textContent = '已复制'; // 立即反馈
+  setTimeout(() => { btn.textContent = '复制全部'; }, 1500); // 1.5 秒后恢复按钮文字
+} // 全部复制结束
+
+// ==================== 天翼 token 池面板脚本 ====================
+// 数据全部经 tianyi:* IPC 白名单获取，渲染层不接触文件系统、sk- API Key 与本地密钥。
+let tyPage = 'models'; // 当前选中的天翼子页名
+
+function tyOut(text) { $('#tyResult').textContent = text; } // 把操作结果写入底部输出区
+
+document.querySelectorAll('#tySeg button').forEach((btn) => { // 遍历天翼分段子标签按钮
+  btn.onclick = () => { // 绑定点击切换
+    tyPage = btn.dataset.ty; // 记录当前子页
+    document.querySelectorAll('#tySeg button').forEach((b) => b.classList.toggle('active', b === btn)); // 同步选中态
+    document.querySelectorAll('#tianyiPanel .lb-page').forEach((p) => p.classList.toggle('active', p.id === 'tyPage-' + tyPage)); // 仅切换天翼面板内的子页
+    if (tyPage === 'models') tyLoadModels(); // 切到模型页时加载目录
+    if (tyPage === 'keys') tyLoadKeys(); // 切到 Key 池页时加载密钥列表
+    if (tyPage === 'config') tyLoadConfig(); // 切到配置页时加载表单
+    if (tyPage === 'logs') tyLoadLogs(); // 切到日志页时加载审计日志
+  }; // 点击切换结束
+}); // 分段按钮绑定结束
+
+async function tyStatus() { // 刷新天翼网关状态胶囊与状态行
+  try { // 捕获 IPC 异常
+    const s = await window.api.tianyiStatus(); // 查询综合状态
+    const chip = $('#tyChip'); // 取得状态胶囊
+    chip.className = 'lb-chip ' + (s.running ? (s.health && s.health.status === 'ok' ? 'on' : 'wait') : 'off'); // 按运行与健康结果着色
+    chip.textContent = s.running ? (s.health && s.health.status === 'blocked' ? '已熔断' : '运行中') : '已停止'; // 状态文字
+    $('#tyHealth').textContent = s.health ? (s.health.status === 'ok' ? '正常' : s.health.status === 'blocked' ? '已熔断' : '异常') : '—'; // 健康文字
+    $('#tyAddr').textContent = s.addr; // 监听地址
+    $('#tyStart').disabled = s.running; // 运行时禁用启动
+    $('#tyStop').disabled = !s.running; // 停止时禁用停止
+    return s; // 返回状态供调用方复用
+  } catch (e) { tyOut('状态查询失败：' + e.message); return null; } // 异常时提示
+} // 状态刷新结束
+
+async function tyOverview() { // 加载三个概览指标与限流上限
+  try { // 捕获 Key 查询异常
+    const res = await window.api.tianyiQuery('/v1/keys'); // 查询 Key 池脱敏快照
+    if (res.status === 200 && res.data) { // 网关可达
+      $('#tyKeyTotal').textContent = String(res.data.count || 0); // 写入 Key 总数
+      $('#tyKeyUsable').textContent = String(res.data.usable || 0); // 写入可用 Key 数
+      $('#tyRate').textContent = '—'; // 网关未暴露剩余限流，保持占位
+    } // 网关可达处理结束
+  } catch (e) { /* 网关未就绪时保持破折号 */ } // 异常忽略
+  try { // 捕获模型查询异常
+    const models = await window.api.tianyiQuery('/v1/models'); // 查询模型目录
+    if (models.status === 200 && models.data) $('#tyModelCount').textContent = String((models.data.data || []).length); // 写入白名单模型数量
+  } catch (e) { /* 网关未就绪时保持破折号 */ } // 异常忽略
+  try { // 捕获配置查询异常
+    const cfg = await window.api.tianyiConfigGet(); // 读取配置
+    if (cfg && !cfg.__corrupt && cfg.rate_limit_per_minute) $('#tyRate').textContent = String(cfg.rate_limit_per_minute) + ' 次/分'; // 显示配置里的每分钟上限
+  } catch (e) { /* 配置异常时保持破折号 */ } // 异常忽略
+} // 概览加载结束
+
+async function tyLoadModels() { // 加载白名单模型网格
+  const box = $('#tyModelList'); // 取得网格容器
+  box.innerHTML = '<div class="lb-empty">正在加载…</div>'; // 先显示加载中
+  try { // 捕获查询异常
+    const res = await window.api.tianyiQuery('/v1/models'); // 查询模型目录
+    const list = res.status === 200 && res.data ? (res.data.data || []) : []; // 提取模型数组
+    if (!list.length) { box.innerHTML = '<div class="lb-empty">网关未运行或白名单为空</div>'; return; } // 空状态提示
+    box.innerHTML = list.map((m) => { // 生成模型卡片
+      const caps = m.capabilities || {}; // 取出能力标记
+      const tags = [ // 能力标签数组
+        caps.function_calling ? '<span class="lb-tag">工具调用</span>' : '', // 工具调用标签
+        caps.reasoning ? '<span class="lb-tag">思考模式</span>' : '' // 思考模式标签
+      ].join(''); // 合并标签
+      const ctx = m.context_length ? '上下文 ' + LB_FMT(m.context_length) : ''; // 上下文长度文本
+      const sub = m.subscribed === false ? '<span class="lb-danger">未订阅</span> ' : '<span class="lb-tag">已订阅</span> '; // 订阅状态标签，未订阅用红色提示
+      return '<div class="lb-model-item"><div class="lb-model-id">' + lbEsc(m.id) + '</div><div class="lb-model-name">' + lbEsc(m.name || '') + '</div><div class="lb-model-meta">' + sub + tags + ctx + '</div></div>'; // 返回卡片 HTML，含订阅状态
+    }).join(''); // 写入网格
+  } catch (e) { box.innerHTML = '<div class="lb-empty">加载失败，请先启动网关</div>'; } // 异常时空状态
+} // 模型加载结束
+
+function tyFmtTime(ts) { // 把秒级时间戳格式化为本地可读时间，空值显示破折号
+  if (!ts || ts <= 0) return '—'; // 无时间戳时显示破折号
+  try { return new Date(ts * 1000).toLocaleString('zh-CN', { hour12: false }); } // 转成本地时区字符串
+  catch (e) { return '—'; } // 异常时回退破折号
+}
+
+function tyKeyRow(k) { // 生成单个 Key 的表格行
+  const name = lbEsc(k.name); // 转义 Key 名称，作为 data 属性值安全
+  const switchHtml = k.enabled // 启停开关放在状态列，无需横向滚动即可选择是否参与调度
+    ? '<button class="lb-switch on" data-act="disable" data-name="' + name + '" title="点击停用：停用后该 Key 不参与调度">● 启用</button>' // 启用态，点击即停用
+    : '<button class="lb-switch off" data-act="enable" data-name="' + name + '" title="点击启用：启用后该 Key 参与调度">○ 停用</button>'; // 停用态，点击即启用
+  const state = switchHtml + (k.cooldown > 0 ? ' <span class="lb-danger">冷却 ' + k.cooldown + 's</span>' : ''); // 状态列：开关加冷却提示
+  const acts = '<button title="从本机 keys.json 删除该 Key" class="lb-danger" data-act="remove" data-name="' + name + '">删除</button>'; // 删除按钮，悬停提示后果
+  return '<tr><td>' + name + '</td><td>' + lbEsc(k.key || '—') + '</td><td>' + state + '</td><td class="num">' + LB_FMT(k.requests || 0) + '</td><td class="num">' + LB_FMT(k.failures || 0) + '</td><td class="num">' + LB_FMT(k.tokens || 0) + '</td><td>' + tyFmtTime(k.last_used) + '</td><td>' + lbEsc(k.last_error || '—') + '</td><td>' + acts + '</td></tr>'; // 返回表格行 HTML，含最近使用时间
+} // Key 行生成结束
+
+$('#tyKeyBody').addEventListener('click', (e) => { // Key 表操作统一走事件委托，tbody 不随行重建，按钮重建也不丢绑定
+  const btn = e.target.closest('button[data-act]'); // 向上寻找带操作属性的按钮
+  if (!btn) return; // 点到单元格等非操作元素时忽略
+  tyKeyAct(btn.dataset.act, btn.dataset.name); // 从 data 属性取操作与 Key 名，避免字符串拼接注入
+}); // Key 表委托绑定结束
+
+async function tyLoadKeys() { // 加载 Key 池：本地文件为准，网关在线时合并运行统计
+  $('#tyKeySummary').textContent = '正在读取本机 keys.json…'; // 先写默认提示
+  try { // 捕获本地读取异常
+    const local = await window.api.tianyiKeysList(); // 主进程直接读取密钥池，无需网关
+    if (!local.ok) throw new Error(local.msg || '读取失败'); // 读取失败时抛出
+    let rows = local.keys || []; // 取出本地脱敏列表
+    try { // 网关在线时读取本地用量估算
+      const usage = await window.api.tianyiQuery('/v1/usage'); // 查询桥接累计的 token 用量
+      if (usage.status === 200 && usage.data) { // 网关可达
+        $('#tyUsedToday').textContent = LB_FMT(usage.data.used_today); // 写入今日已用
+        $('#tyUsedTotal').textContent = LB_FMT(usage.data.used_total); // 写入累计已用
+        $('#tyRemaining').textContent = LB_FMT(usage.data.remaining_estimate); // 写入剩余估算
+        $('#tyUsageBreakdown').textContent = '官方基线 ' + LB_FMT(usage.data.baseline_tokens) + ' token（调用 ' + LB_FMT(usage.data.requests) + ' 次 / 成功 ' + LB_FMT(usage.data.success_requests) + ' 次）· 本地桥接新增 ' + LB_FMT(usage.data.local_tokens) + ' token'; // 写入基线与本地统计明细
+        $('#tyUsageNote').textContent = usage.data.note || '本地估算，准确余额以天翼控制台为准'; // 显示口径说明
+      } // 用量处理结束
+    } catch (e) { /* 网关未运行时保持破折号 */ } // 用量查询失败不影响 Key 管理
+    $('#tyKeyTotal').textContent = String(rows.length); // 同步概览 Key 总数
+    $('#tyKeyUsable').textContent = String(rows.filter((k) => k.enabled).length); // 先用本地启用数作为可用数
+    $('#tyKeySummary').textContent = '本机共 ' + rows.length + ' 把 · 网关未运行（仅本地）'; // 默认提示网关离线
+    try { // 网关在线时尝试合并运行统计
+      const res = await window.api.tianyiQuery('/v1/keys'); // 查询网关脱敏快照
+      if (res.status === 200 && res.data) { // 网关可达
+        const runtime = new Map((res.data.keys || []).map((k) => [k.name, k])); // 按名称索引运行时统计
+        rows = rows.map((k) => Object.assign({}, runtime.get(k.name) || {}, k)); // 本地字段覆盖运行时字段，避免显示过期状态
+        $('#tyKeyUsable').textContent = String(res.data.usable || 0); // 用网关实际可用数覆盖
+        $('#tyKeySummary').textContent = '策略 ' + (res.data.strategy || '—') + ' · 本机 ' + rows.length + ' 把 · 网关在线'; // 写入池汇总
+      } // 网关可达处理结束
+    } catch (e) { /* 网关未运行时保持本地视图 */ } // 网关异常不影响本地管理
+    $('#tyKeyBody').innerHTML = rows.length ? rows.map(tyKeyRow).join('') : '<tr><td colspan="9" class="lb-empty">Key 池为空，请在下方添加</td></tr>'; // 写入表格或空状态
+  } catch (e) { $('#tyKeyBody').innerHTML = '<tr><td colspan="9" class="lb-empty">读取失败：' + lbEsc(e.message) + '</td></tr>'; } // 异常空状态
+} // Key 池加载结束
+
+async function tyKeyAct(action, name) { // 执行 Key 行内操作，action 为语义名，内部映射到本地 IPC
+  const map = { // 语义操作到本地 IPC 方法与载荷的映射
+    enable: ['tianyiKeysUpdate', { name: name, enabled: true }], // 启用 Key
+    disable: ['tianyiKeysUpdate', { name: name, enabled: false }], // 停用 Key
+    remove: ['tianyiKeysRemove', { name: name }] // 删除 Key
+  }; // 映射结束
+  if (!map[action]) return; // 未知操作直接返回
+  if (action === 'remove' && !confirm('确定删除 Key「' + name + '」？\n\n该 Key 会从本机 keys.json 移除，不可恢复。')) return; // 删除为不可逆操作，必须二次确认
+  try { // 捕获调用异常
+    tyOut('正在执行：' + action + ' @ ' + name + '…'); // 先提示进行中
+    const res = await window.api[map[action][0]](map[action][1]); // 调用主进程本地管理
+    tyOut((res.ok ? '操作完成：' : '操作失败：') + (res.msg || '无响应')); // 展示中文结果，不输出密钥
+    await tyLoadKeys(); // 操作后刷新 Key 池表格
+  } catch (e) { tyOut('操作失败：' + e.message); } // 异常提示
+} // Key 操作结束
+
+$('#tyKeyCreate').onclick = async () => { // 新增 Key 按钮
+  const name = $('#tyNewName').value.trim(); // 读取 Key 名称
+  const secret = $('#tyNewSecret').value.trim(); // 读取 sk- 密钥
+  if (!name) { tyOut('请填写 Key 名称'); return; } // 名称必填
+  if (!secret) { tyOut('请填写 sk- API Key'); return; } // 密钥必填
+  try { // 捕获调用异常
+    tyOut('正在新增 Key ' + name + '…'); // 提示进行中
+    const res = await window.api.tianyiKeysAdd({ name: name, secret: secret }); // 主进程直接写本机 keys.json，不依赖网关
+    tyOut((res.ok ? '添加完成：' : '添加失败：') + (res.msg || '无响应')); // 展示中文结果，不输出密钥
+    if (res.ok) { // 成功才清空表单
+      $('#tyNewName').value = ''; $('#tyNewSecret').value = ''; // 清空两个输入框，避免密钥长时间留在界面
+      await tyLoadKeys(); // 刷新 Key 池表格
+    } // 失败时保留已填内容，用户可直接修正重试
+  } catch (e) { tyOut('新增失败：' + e.message); } // 异常提示
+}; // 新增 Key 结束
+
+const TY_CFG_FIELDS = [ // 配置表单字段定义：[键名, 标签, 类型]
+  ['listen_port', '监听端口', 'number'], // 端口
+  ['rate_limit_per_minute', '每分钟请求上限', 'number'], // 限流阈值
+  ['max_consecutive_auth_failures', '鉴权失败熔断次数', 'number'], // 鉴权熔断阈值
+  ['max_consecutive_upstream_errors', '上游错误熔断次数', 'number'], // 上游错误熔断阈值
+  ['request_timeout_seconds', '上游请求超时秒数', 'number'], // 超时阈值
+  ['max_retries', '换 Key 重试次数', 'number'], // 重试次数
+  ['cooldown_seconds', '失败冷却秒数', 'number'], // 冷却时长
+  ['auto_disable_after', '连续鉴权失败自动停用次数', 'number'], // 自动停用阈值
+  ['package_total_tokens', '单账号资源包总量 Token', 'number'], // 每账号一份，估算总量自动乘以启用 Key 数
+  ['usage_baseline_tokens', '官方基线已用 Token', 'number'], // 从控制台抄来的已消耗总 Tokens
+  ['usage_baseline_requests', '官方基线调用总量', 'number'], // 从控制台抄来的调用总量
+  ['usage_baseline_success_requests', '官方基线成功次数', 'number'] // 从控制台抄来的成功次数
+]; // 字段定义结束
+
+async function tyLoadConfig() { // 加载天翼配置表单
+  try { // 捕获读取异常
+    const cfg = await window.api.tianyiConfigGet(); // 读取配置（主进程已剔除本地密钥与密钥池路径）
+    if (cfg && cfg.__corrupt) { // 配置文件损坏：锁定保存防止把残缺内容写回覆盖
+      $('#tyCfgForm').innerHTML = '<div class="row"><label>配置状态</label><span class="lb-danger">配置文件损坏，保存已锁定；请先手动修复 tianyi\\config.json 后重新进入本页</span></div>'; // 表单区替换为损坏告警
+      $('#tyCfgSave').disabled = true; // 禁用保存按钮，杜绝静默覆盖丢字段
+      return; // 结束渲染
+    } // 损坏处理结束
+    $('#tyCfgSave').disabled = false; // 正常配置恢复保存按钮可用
+    let html = TY_CFG_FIELDS.map((f) => { // 生成普通字段
+      const raw = cfg[f[0]]; // 取出字段值
+      return '<div class="row"><label>' + f[1] + '</label><input data-key="' + f[0] + '" type="' + f[2] + '" value="' + lbEsc(raw == null ? '' : raw) + '"></div>'; // 返回表单项
+    }).join(''); // 合并字段
+    html += '<div class="row"><label>模型白名单（逗号分隔）</label><input data-key="model_whitelist" type="text" value="' + lbEsc((cfg.model_whitelist || []).join(', ')) + '"></div>'; // 追加白名单字段
+    html += '<div class="row"><label>监听地址</label><input class="lb-locked" type="text" value="127.0.0.1" disabled title="安全锁定：仅允许本机回环"></div>'; // 锁定监听地址
+    html += '<div class="row"><label>本地密钥</label><input class="lb-locked" type="text" value="••••••••••••" disabled title="安全锁定：界面不可修改"></div>'; // 锁定本地密钥
+    html += '<div class="row"><label>密钥池文件</label><input class="lb-locked" type="text" value="keys.json" disabled title="安全锁定：防止写到任意路径"></div>'; // 锁定密钥池路径
+    $('#tyCfgForm').innerHTML = html; // 写入表单
+  } catch (e) { tyOut('配置读取失败：' + e.message); } // 异常提示
+} // 配置加载结束
+
+$('#tyCfgSave').onclick = async () => { // 保存配置按钮
+  try { // 捕获收集异常
+    const cfg = {}; // 初始化待保存对象
+    document.querySelectorAll('#tyCfgForm input[data-key]').forEach((input) => { // 遍历表单输入
+      const key = input.dataset.key; // 读取字段名
+      if (key === 'model_whitelist') cfg[key] = input.value.split(',').map((s) => s.trim()).filter(Boolean); // 白名单拆成数组
+      else if (input.type === 'number') { const raw = input.value.trim(); if (raw !== '') cfg[key] = Number(raw); } // 数字字段仅在非空时写入，清空表示保持原值
+      else cfg[key] = input.value; // 文本字段直接赋值
+    }); // 表单遍历结束
+    const res = await window.api.tianyiConfigSave(cfg); // 提交保存
+    tyOut(res.msg || '已保存'); // 展示结果
+  } catch (e) { tyOut('保存失败：' + e.message); } // 异常提示
+}; // 配置保存结束
+
+async function tyLoadLogs() { // 加载天翼脱敏审计日志
+  try { // 捕获读取异常
+    const logs = await window.api.tianyiLogs(100); // 读取最近 100 条
+    $('#tyLogList').innerHTML = logs.length ? logs.map((l) => { // 生成日志行
+      const detail = Object.entries(l).filter((k) => !['ts', 'event'].includes(k[0])).map((k) => k[0] + '=' + JSON.stringify(k[1])).join(' '); // 拼接详情，去掉时间与事件名
+      return '<div class="lb-log-row"><span class="lb-log-ts">' + lbEsc(l.ts || '') + '</span><span class="lb-log-event">' + lbEsc(l.event || '') + '</span><span class="lb-log-detail">' + lbEsc(detail) + '</span></div>'; // 返回日志行 HTML
+    }).join('') : '<div class="lb-empty">暂无日志，启动网关后产生记录</div>'; // 空状态
+  } catch (e) { $('#tyLogList').innerHTML = '<div class="lb-empty">日志读取失败</div>'; } // 异常空状态
+} // 日志加载结束
+
+$('#tyStart').onclick = async () => { // 启动网关按钮
+  const btn = $('#tyStart'); // 取按钮引用
+  btn.disabled = true; // 启动窗口期立即禁用，与主进程互斥锁双保险防重复点击
+  $('#tyChip').className = 'lb-chip wait'; $('#tyChip').textContent = '启动中'; // 先显示启动中状态
+  try { // 保证按钮最终恢复
+    const r = await window.api.tianyiStart(); // 调用启动
+    tyOut(r.msg); // 展示结果（失败时含 stderr 真实根因）
+    await tyEnter(true); // 启动后强制刷新状态、当前子页与概览指标
+  } finally { // 无论成败都恢复
+    btn.disabled = false; // 恢复按钮，运行态由 tyStatus 按实际状态再校准
+  } // 恢复结束
+}; // 启动按钮结束
+
+$('#tyStop').onclick = async () => { // 停止网关按钮
+  const btn = $('#tyStop'); // 取按钮引用
+  btn.disabled = true; // 停止期间禁用防止重复触发
+  try { // 保证按钮最终恢复
+    const r = await window.api.tianyiStop(); // 调用停止
+    tyOut(r.msg); // 展示结果
+    await tyStatus(); // 刷新状态
+  } finally { // 无论成败都恢复
+    btn.disabled = false; // 恢复按钮
+  } // 恢复结束
+}; // 停止按钮结束
+
+$('#tyRefresh').onclick = () => { tyStatus(); tyOverview(); }; // 刷新状态按钮同时刷新概览
+$('#tyModelsRefresh').onclick = tyLoadModels; // 刷新模型目录按钮
+$('#tyKeyRefresh').onclick = tyLoadKeys; // 刷新 Key 池按钮
+$('#tyLogsRefresh').onclick = tyLoadLogs; // 刷新日志按钮
+$('#tyDoctor').onclick = async () => { // 只读诊断按钮
+  tyOut('正在诊断…'); // 提示进行中
+  const r = await window.api.tianyiDoctor(); // 运行诊断脚本
+  tyOut(r.output || '诊断无输出'); // 展示诊断全文
+}; // 诊断按钮结束
+$('#tyProbe').onclick = async () => { // 真实探测按钮
+  if (!confirm('探测会向天翼 AI 发起一次真实调用，消耗少量 token（约 8 token）。继续？')) return; // 消耗额度的操作必须二次确认
+  tyOut('正在探测…'); // 提示进行中
+  const r = await window.api.tianyiProbe(); // 发起探测
+  tyOut('HTTP ' + r.status + (r.mismatch ? '　模型回落标记：' + r.mismatch : '') + '\n\n' + (r.text || '')); // 展示状态、回落标记与响应片段
+}; // 探测按钮结束
+
+async function tyRegister(action, target) { // 注册或卸载天翼桥接模型的公共流程，返回结果供调用方汇总
+  const verb = action === 'register' ? '注册' : '卸载'; // 操作动词
+  tyOut('正在' + verb + '…镜像备份中'); // 提示进行中
+  const r = await window.api.tianyiRegister(action, target); // 调用注册脚本
+  tyOut((r.ok ? verb + '完成' : verb + '失败') + '\n\n' + (r.output || '')); // 展示本次结果与脚本输出
+  return r; // 返回原始结果，供批量操作汇总各目标状态
+} // 注册流程结束
+$('#tyRegWb').onclick = () => tyRegister('register', 'workbuddy'); // 注册到 WorkBuddy 按钮
+$('#tyRegDsh').onclick = () => tyRegister('register', 'dsh'); // 注册到 DeepSeek Harness 按钮
+$('#tyUninstall').onclick = async () => { // 卸载桥接模型按钮
+  if (!confirm('确定从 WorkBuddy 与 DeepSeek Harness 卸载全部天翼桥接模型？\n\n只移除 TIANYI_ 前缀的条目与 tianyi provider，不影响你已有的模型配置；改动前会自动镜像备份。')) return; // 卸载为配置永久变更，二次确认并说明范围
+  const rWb = await tyRegister('uninstall', 'workbuddy'); // 先卸 WorkBuddy 并留存结果
+  const rDsh = await tyRegister('uninstall', 'dsh'); // 再卸 DeepSeek Harness 并留存结果
+  tyOut('WorkBuddy 卸载：' + (rWb.ok ? '完成' : '失败') + '\n' + (rWb.output || '') + '\n\nDeepSeek 卸载：' + (rDsh.ok ? '完成' : '失败') + '\n' + (rDsh.output || '')); // 汇总两个目标结果，任一失败都不会被后一次覆盖
+}; // 卸载按钮结束
+
+async function tyEnter(forceOverview) { // 进入天翼面板时的初始化：刷新状态并按当前子页拉数据；forceOverview 为真时强制刷新概览
+  await tyStatus(); // 刷新状态胶囊与状态行
+  if (tyPage === 'models') tyLoadModels(); // 模型页拉目录
+  if (tyPage === 'keys') tyLoadKeys(); // Key 池页拉脱敏视图
+  if (tyPage === 'config') tyLoadConfig(); // 配置页拉表单
+  if (tyPage === 'logs') tyLoadLogs(); // 日志页拉审计日志
+  tyOverviewOnce(forceOverview); // 概览三指标按需刷新
+} // 进入面板结束
+
+let tyOverviewAt = 0; // 上次概览刷新时间戳，用于 60 秒节流
+function tyOverviewOnce(force) { // 概览刷新：受 60 秒节流保护，force 为真时绕过，保证启动成功后立即回填指标
+  const now = Date.now(); // 取当前时间
+  if (!force && now - tyOverviewAt < 60000) return; // 未强制且 60 秒内已刷过则跳过
+  tyOverviewAt = now; // 记录本次刷新时间
+  tyOverview(); // 执行概览加载
+} // 概览节流结束
+
+setInterval(() => { // 定时轮询：仅在天翼面板可见时刷新，避免后台无谓 IPC
+  if (!$('#tianyiPanel').classList.contains('hidden')) tyStatus(); // 面板可见才刷新状态
+}, 5000); // 轮询间隔 5 秒
+
+// ==================== WorkBuddy 池面板脚本 ====================
+// 数据全部经 wb2api:* IPC 白名单获取，渲染层不接触文件系统、api_key 与账号凭证。
+let wbPage = 'accounts'; // 当前选中的 WorkBuddy 子页名
+let wbOverviewAt = 0; // 概览上次刷新时间戳，用于 60 秒节流
+document.querySelectorAll('#wbSeg button').forEach((btn) => { // 遍历 WorkBuddy 分段子标签按钮
+  btn.addEventListener('click', () => { // 绑定子页切换点击事件
+    wbPage = btn.dataset.wb; // 记录当前子页
+    document.querySelectorAll('#wbSeg button').forEach((b) => b.classList.toggle('active', b === btn)); // 同步子标签选中态
+    document.querySelectorAll('#wb2apiPanel .lb-page').forEach((p) => p.classList.toggle('active', p.id === 'wbPage-' + wbPage)); // 仅切换 WorkBuddy 面板内的子页
+    if (wbPage === 'accounts') wbOverview(); // 进入账号页时拉取概览
+    if (wbPage === 'models') wbLoadModels(); // 进入模型页时拉取目录
+    if (wbPage === 'config') wbLoadConfig(); // 进入配置页时加载表单
+    if (wbPage === 'logs') wbLoadLogs(); // 进入日志页时拉取日志
+  }); // 子页切换事件结束
+}); // 子标签绑定结束
+function wbSetChip(state, text) { // 更新网关状态胶囊的视觉状态与文案
+  const chip = $('#wbChip'); // 取得状态胶囊
+  chip.className = 'lb-chip ' + state; // 切换等待/正常/异常样式
+  chip.textContent = text; // 更新文案
+} // 状态胶囊更新结束
+async function wbStatus() { // 刷新 WorkBuddy 网关状态胶囊与状态行
+  try { // 捕获 IPC 异常避免轮询中断
+    const s = await window.api.wb2apiStatus(); // 查询综合状态
+    if (s.running && s.healthy) { // 进程在跑且健康
+      wbSetChip('on', '运行中'); // 标记为正常（.on 为绿色，与 Loomy / 天翼池一致）
+      $('#wbAddr').textContent = s.addr; // 显示监听地址
+      $('#wbHealth').textContent = '正常'; // 显示健康结论
+      $('#wbSticky').textContent = '—'; // 会话粘性在概览里刷新
+      $('#wbAccountTotal').textContent = (s.accounts != null ? s.accounts : '—'); // 显示账号总数
+      $('#wbModelCount').textContent = s.models || '—'; // 显示模型数量
+      $('#wbPoolSummary').textContent = '网关在线'; // 显示池摘要
+    } else if (s.running) { // 进程在跑但健康探测失败
+      wbSetChip('wait', '异常'); // 标记为异常（.wait 为橙色）
+      $('#wbHealth').textContent = '探测失败'; // 显示异常原因
+    } else { // 进程未运行
+      wbSetChip('off', '未启动'); // 标记为未启动（.off 为红色）
+      $('#wbAddr').textContent = '127.0.0.1:7864'; // 回落默认地址展示
+      $('#wbHealth').textContent = '—'; // 清空健康结论
+      $('#wbSticky').textContent = '—'; // 清空会话粘性
+      $('#wbAccountTotal').textContent = '—'; // 清空账号总数
+      $('#wbModelCount').textContent = '—'; // 清空模型数量
+      $('#wbPoolSummary').textContent = '网关未启动'; // 显示未启动摘要
+    }
+    if (s.running && wbPage === 'accounts' && Date.now() - wbOverviewAt > 60000) wbOverview(); // 账号页可见且超过节流窗口时顺带刷新概览
+  } catch (e) { /* 轮询失败留待下次重试，不打断界面 */ } // 状态刷新异常处理
+} // 状态刷新结束
+async function wbOverview() { // 拉取账号概览并渲染账号池表格
+  wbOverviewAt = Date.now(); // 记录刷新时间
+  const res = await window.api.wb2apiQuery('/panel/api/overview'); // 请求概览接口
+  if (!res || res.status !== 200 || !res.data) { // 接口不可用
+    $('#wbAccountBody').innerHTML = '<tr><td colspan="6" class="lb-empty">概览不可用，请确认网关已启动</td></tr>'; // 表格替换为不可用提示
+    return; // 结束渲染
+  }
+  const d = res.data; // 取出概览数据
+  $('#wbAccountHealthy').textContent = d.healthy != null ? d.healthy : '—'; // 显示健康账号数
+  $('#wbSticky').textContent = d.sticky_sessions != null ? d.sticky_sessions + ' 个' : '—'; // 显示会话粘性数量
+  const accounts = Array.isArray(d.accounts) ? d.accounts : []; // 取出账号列表
+  $('#wbAccountSummary').textContent = '共 ' + (d.total != null ? d.total : accounts.length) + ' 个账号 · 健康 ' + (d.healthy != null ? d.healthy : '?') + ' · 冷却 ' + (d.cooling != null ? d.cooling : '?') + ' · 停用 ' + (d.disabled != null ? d.disabled : '?'); // 汇总账号池状态
+  if (!accounts.length) { // 无账号
+    $('#wbAccountBody').innerHTML = '<tr><td colspan="6" class="lb-empty">账号池为空，请点「内置面板」完成 OAuth 登录后添加账号</td></tr>'; // 表格替换为空态指引
+    return; // 结束渲染
+  }
+  const rows = accounts.map((a) => { // 逐账号构造表格行
+    const name = String(a.uid || a.name || a.email || '未命名'); // 账号标识，优先 uid
+    const status = String(a.status || a.state || '—'); // 账号状态
+    const credit = (a.credit != null ? a.credit : (a.balance != null ? a.balance : '—')); // 积分或余额
+    const requests = a.request_count != null ? a.request_count : (a.requests != null ? a.requests : '—'); // 累计请求数
+    const inFlight = a.in_flight != null ? a.in_flight : (a.in_flight_full ? '满' : '—'); // 在途请求数
+    const cooldown = a.cooldown_until ? String(a.cooldown_until) : (a.cooldown ? String(a.cooldown) : '—'); // 冷却截止时间
+    return '<tr><td>' + name + '</td><td>' + status + '</td><td>' + credit + '</td><td>' + requests + '</td><td>' + inFlight + '</td><td>' + cooldown + '</td></tr>'; // 拼接单行 HTML
+  }).join(''); // 合并所有行
+  $('#wbAccountBody').innerHTML = rows; // 写入表格
+} // 概览渲染结束
+async function wbLoadModels() { // 拉取模型目录并渲染模型网格
+  const res = await window.api.wb2apiQuery('/v1/models'); // 请求模型目录
+  const models = (res && res.status === 200 && res.data && Array.isArray(res.data.data)) ? res.data.data : []; // 安全取出模型列表
+  $('#wbModelCount').textContent = models.length || '—'; // 同步顶部指标
+  if (!models.length) { // 目录为空
+    $('#wbModelList').innerHTML = '<div class="lb-empty">暂无模型：请先在「内置面板」登录账号，网关会自动探测可用模型</div>'; // 网格替换为空态指引
+    return; // 结束渲染
+  }
+  const rows = models.map((m) => { // 逐模型构造卡片
+    const id = String(m.id || '?'); // 模型 ID
+    const name = String(m.name || id); // 模型显示名
+    const ctx = m.context_length ? '上下文 ' + m.context_length : ''; // 上下文长度信息
+    const caps = []; // 能力标记集合
+    if (m.capabilities) { // 存在能力声明时
+      if (m.capabilities.vision) caps.push('视觉'); // 视觉能力
+      if (m.capabilities.reasoning) caps.push('思考'); // 思考能力
+      if (m.capabilities.function_calling) caps.push('工具'); // 工具能力
+    }
+    return '<div class="lb-model-card"><div class="lb-model-name">' + name + '</div><div class="lb-model-id">' + id + '</div><div class="lb-model-meta">' + (caps.length ? caps.join(' · ') : '文本') + (ctx ? ' · ' + ctx : '') + '</div></div>'; // 拼接单卡片 HTML
+  }).join(''); // 合并所有卡片
+  $('#wbModelList').innerHTML = rows; // 写入网格
+} // 模型渲染结束
+async function wbLoadConfig() { // 加载 WorkBuddy 配置表单（白名单字段可编辑）
+  const cfg = await window.api.wb2apiConfigGet(); // 读取配置（主进程已剔除密钥与路径）
+  if (!cfg || cfg.__corrupt) { // 配置损坏
+    $('#wbCfgForm').innerHTML = '<div class="row"><label>配置状态</label><span class="lb-danger">配置文件损坏，保存已锁定；请先手动修复 workbuddy\\config.json 后重新进入本页</span></div>'; // 表单区替换为损坏告警
+    return; // 结束加载
+  }
+  const field = (key, label, value, type) => { // 生成单个表单行
+    return '<div class="row"><label>' + label + '</label><input data-cfg="' + key + '" type="' + (type || 'text') + '" value="' + String(value) + '"></div>'; // 拼接表单行 HTML
+  }; // 表单行生成结束
+  const boolField = (key, label, value) => { // 生成开关表单行
+    return '<div class="row"><label>' + label + '</label><input data-cfg="' + key + '" type="checkbox" ' + (value ? 'checked' : '') + '></div>'; // 拼接开关行 HTML
+  }; // 开关行生成结束
+  const s = cfg.schedule || {}; // 取出定时任务配置
+  const p = cfg.pool || {}; // 取出账号池配置
+  const u = cfg.upstream || {}; // 取出上游配置
+  $('#wbCfgForm').innerHTML = [ // 组装白名单字段表单
+    field('listen', '监听地址', cfg.listen || '127.0.0.1:7864'), // 监听地址
+    boolField('schedule.checkin_enabled', '定时签到', s.checkin_enabled), // 签到开关
+    boolField('schedule.travel_enabled', '猫猫旅行', s.travel_enabled), // 旅行开关
+    boolField('schedule.activity_enabled', '活跃上报', s.activity_enabled), // 活跃上报开关
+    boolField('schedule.keepalive_enabled', 'Token 保活', s.keepalive_enabled), // 保活开关
+    boolField('schedule.growth_enabled', '成长任务', s.growth_enabled), // 成长任务开关
+    field('pool.max_in_flight', '单账号在途上限', p.max_in_flight != null ? p.max_in_flight : 3), // 在途上限
+    field('pool.breaker_threshold', '熔断阈值', p.breaker_threshold != null ? p.breaker_threshold : 3), // 熔断阈值
+    field('upstream.timeout_seconds', '上游超时（秒）', u.timeout_seconds != null ? u.timeout_seconds : 120), // 上游超时
+  ].join(''); // 表单组装结束
+} // 配置加载结束
+async function wbSaveConfig() { // 收集表单并保存配置
+  const inputs = document.querySelectorAll('#wbCfgForm input[data-cfg]'); // 收集表单输入
+  const cfg = {}; // 待提交字段集合
+  inputs.forEach((el) => { // 逐输入收集
+    cfg[el.dataset.cfg] = el.type === 'checkbox' ? el.checked : el.value; // 开关取布尔，其余取文本
+  }); // 收集结束
+  const r = await window.api.wb2apiConfigSave(cfg); // 提交保存（主进程锁定密钥与路径）
+  $('#wbResult').textContent = r.msg; // 显示保存结果
+} // 配置保存结束
+async function wbLoadLogs() { // 拉取面板运行日志并渲染列表
+  const logs = await window.api.wb2apiLogs(100); // 读取最近 100 条
+  if (!logs || !logs.length) { // 无日志
+    $('#wbLogList').innerHTML = '<div class="lb-empty">暂无日志，启动网关后产生记录</div>'; // 列表替换为空态
+    return; // 结束渲染
+  }
+  const rows = logs.map((e) => { // 逐条渲染日志行
+    const ts = e.ts || e.TS || e.time || ''; // 时间字段兼容
+    const level = String(e.level || e.Level || 'info').toUpperCase(); // 级别
+    const msg = String(e.msg || e.Msg || e.message || ''); // 消息正文
+    return '<div class="lb-log-row"><span class="lb-log-ts">' + ts + '</span><span class="lb-log-level">' + level + '</span><span class="lb-log-msg">' + msg + '</span></div>'; // 拼接单行 HTML
+  }).join(''); // 合并所有行
+  $('#wbLogList').innerHTML = rows; // 写入日志列表
+} // 日志渲染结束
+$('#wbStart').addEventListener('click', async () => { // 绑定启动按钮
+  $('#wbResult').textContent = '正在启动网关...'; // 显示启动中状态
+  const r = await window.api.wb2apiStart(); // 调用启动
+  $('#wbResult').textContent = r.msg; // 显示启动结果
+  wbStatus(); // 立即刷新状态
+}); // 启动按钮结束
+$('#wbStop').addEventListener('click', async () => { // 绑定停止按钮
+  if (!confirm('确定停止 WorkBuddy 池网关？运行中的对话请求会中断。')) return; // 停止影响在途请求，二次确认
+  const r = await window.api.wb2apiStop(); // 调用停止
+  $('#wbResult').textContent = r.msg; // 显示停止结果
+  wbStatus(); // 立即刷新状态
+}); // 停止按钮结束
+$('#wbRefresh').addEventListener('click', wbStatus); // 绑定刷新状态按钮
+$('#wbDoctor').addEventListener('click', async () => { // 绑定诊断按钮
+  $('#wbResult').textContent = '正在运行只读诊断...'; // 显示诊断中状态
+  const r = await window.api.wb2apiDoctor(); // 运行诊断脚本
+  $('#wbResult').textContent = r.output || r.msg; // 显示诊断全文
+}); // 诊断按钮结束
+$('#wbPanel').addEventListener('click', async () => { // 绑定内置面板按钮
+  const r = await window.api.wb2apiOpenPanel(); // 在控制台内打开面板并自动注入密钥
+  $('#wbResult').textContent = r.msg; // 显示打开结果或未启动提示
+}); // 内置面板按钮结束
+$('#wbReload').addEventListener('click', async () => { // 绑定账号重载按钮
+  const r = await window.api.wb2apiAction('/panel/api/accounts/reload', {}); // 触发热重载
+  $('#wbResult').textContent = (r && r.data && r.data.message) ? r.data.message : (r.text || '已触发重载'); // 显示重载结果
+  wbOverview(); // 刷新账号表格
+}); // 账号重载按钮结束
+$('#wbModelsRefresh').addEventListener('click', wbLoadModels); // 绑定模型刷新按钮
+$('#wbCfgSave').addEventListener('click', wbSaveConfig); // 绑定配置保存按钮
+$('#wbLogsRefresh').addEventListener('click', wbLoadLogs); // 绑定日志刷新按钮
+async function wbRegister(action, target) { // 注册或卸载桥接模型的公共流程，返回结果供调用方汇总
+  $('#wbResult').textContent = '正在' + (action === 'register' ? '注册' : '卸载') + '到 ' + target + '...'; // 显示操作中状态
+  const r = await window.api.wb2apiRegister(action, target); // 调用注册脚本
+  $('#wbResult').textContent = (r.output || r.msg || '操作完成').slice(0, 1500); // 显示脚本输出，截断防超长，无输出时兜底文案
+  wbStatus(); // 刷新状态
+} // 注册流程结束
+$('#wbRegWb').addEventListener('click', () => { // 绑定注册到 WorkBuddy 按钮
+  wbRegister('register', 'workbuddy'); // 注册到 WorkBuddy 宿主
+}); // WorkBuddy 注册按钮结束
+$('#wbRegDsh').addEventListener('click', () => { // 绑定注册到 DeepSeek Harness 按钮
+  wbRegister('register', 'dsh'); // 注册到 DSH 宿主
+}); // DSH 注册按钮结束
+$('#wbUninstall').addEventListener('click', async () => { // 绑定卸载按钮
+  if (!confirm('确定从 WorkBuddy 与 DeepSeek Harness 卸载全部 WB2API_ 桥接模型？\n\n只移除 WB2API_ 前缀的条目与 wb2api provider，不影响你已有的模型配置；改动前会自动镜像备份。')) return; // 卸载为配置永久变更，二次确认并说明范围
+  await wbRegister('uninstall', 'both'); // 双宿主卸载
+}); // 卸载按钮结束
+async function wbEnter() { // 进入 WorkBuddy 面板时的初始化：刷新状态并按当前子页拉数据
+  await wbStatus(); // 先刷新网关状态
+  const now = Date.now(); // 取当前时间
+  if (wbPage === 'accounts' && now - wbOverviewAt < 60000) return; // 概览 60 秒内已刷过则跳过，避免重复请求
+  if (wbPage === 'accounts') wbOverview(); // 账号页拉取概览
+  if (wbPage === 'models') wbLoadModels(); // 模型页拉取目录
+  if (wbPage === 'config') wbLoadConfig(); // 配置页加载表单
+  if (wbPage === 'logs') wbLoadLogs(); // 日志页拉取日志
+} // 进入初始化结束
+setInterval(() => { // 定时轮询：仅在 WorkBuddy 面板可见时刷新，避免后台无谓 IPC
+  if (!$('#wb2apiPanel').classList.contains('hidden')) wbStatus(); // 面板可见才刷新状态
+}, 5000); // 轮询间隔 5 秒
+
+// ==================== 模型转发面板：三个独立网关的统一控制 ====================
+// ==================== 本地模型板块：独立管理 Strata / Maya 两个本机网关 ====================
+let lcPage = 'models'; // 当前选中的本地模型子页名
+function lcOut(text) { $('#lcResult').textContent = text; } // 把操作结果写入底部输出区
+// 按元素 id 前缀取网关短名：strata / maya，供界面拼接展示
+function lcGwLabel(id) { return id === 'strata' ? 'Strata' : id === 'maya' ? 'Maya' : id; } // 网关 id 转显示名
+
+// 网关状态描述：区分「离线」「服务在跑但未加载模型」「在线且有模型」三种情况
+function lcGwState(p) { // p 为单个网关探测明细
+  if (!p.online) return '离线'; // 端口都不通
+  if (p.loaded === false || p.models === 0) return '服务在跑 · 未加载模型'; // Strata 外壳起来了但没点加载
+  return '在线 · 模型 ' + p.models; // 真正可对话
+} // 状态描述结束
+
+async function lcStatus() { // 刷新两个网关的在线状态、模型数与指标卡
+  try { // 捕获 IPC 异常，避免界面卡死
+    const r = await window.api.relayStatus('localmodels'); // 复用转发模块状态接口，localmodels 即为多网关模块
+    const chip = $('#lcChip'); // 取状态胶囊
+    const parts = Array.isArray(r && r.parts) ? r.parts : []; // 各网关明细
+    const loadedN = parts.filter((p) => p.loaded).length; // 真正做到可对话的网关数
+    const upN = parts.filter((p) => p.online).length; // 服务可达的网关数
+    if (loadedN === parts.length && parts.length) { chip.className = 'lb-chip on'; chip.textContent = '全部就绪'; } // 都能对话：绿色
+    else if (loadedN > 0) { chip.className = 'lb-chip wait'; chip.textContent = '部分就绪'; } // 只有部分能对话：黄色
+    else if (upN > 0) { chip.className = 'lb-chip wait'; chip.textContent = '未加载模型'; } // 服务在跑但都没加载模型
+    else { chip.className = 'lb-chip off'; chip.textContent = '离线'; } // 全部不通：红色
+    $('#lcDetail').textContent = parts.length ? parts.map((p) => lcGwLabel(p.id) + ':' + p.port + ' ' + lcGwState(p)).join('  ·  ') : '—'; // 明细行用三态描述
+    $('#lcOnline').textContent = parts.length ? upN + ' / ' + parts.length : '—'; // 服务可达的网关数量
+    $('#lcModelTotal').textContent = parts.length ? String(parts.reduce((s, p) => s + (p.models || 0), 0)) : '—'; // 各网关模型数之和
+    return r; // 返回状态供调用方复用
+  } catch (e) { lcOut('状态查询失败：' + e.message); return null; } // 异常时提示
+} // 状态刷新结束
+
+async function lcLoadModels() { // 拉取两个网关的模型目录并按网关分组渲染
+  const box = $('#lcModelList'); // 取模型网格容器
+  try { // 捕获 IPC 异常
+    const r = await window.api.relayModels('localmodels'); // 复用转发模块目录接口，返回各网关实测可用模型
+    const list = (r && Array.isArray(r.models)) ? r.models : []; // 模型数组
+    if (!list.length) { // 两个网关都没给出可注册模型
+      // Strata 外壳会正常响应但模型未加载时目录为空，提示去它自己的界面点加载，而不是笼统说「启动网关」
+      box.innerHTML = '<div class="lb-empty">没有读到可注册的模型。Maya 请在 project-maya 里启动；Strata 请打开它的窗口，在 Models 页点「Apply settings and load」加载模型后再刷新。</div>';
+      return; // 结束渲染
+    } // 空目录分支结束
+    box.innerHTML = list.map((m) => { // 逐模型拼接卡片
+      const gw = lcGwLabel(m.gateway || m.gw || ''); // 所属网关短名
+      const meta = [gw, m.registered ? '已注册' : '未注册'].filter(Boolean).join(' · '); // 元信息：网关与注册状态
+      return '<div class="lb-model-item"><div class="lb-model-id">' + lbEsc(m.id || '') + '</div><div class="lb-model-name">' + lbEsc(m.name || '') + '</div><div class="lb-model-meta">' + lbEsc(meta) + '</div></div>'; // 返回单卡片 HTML
+    }).join(''); // 拼接全部卡片
+    $('#lcRegCount').textContent = String(list.filter((m) => m.registered).length); // 已注册数量
+  } catch (e) { box.innerHTML = '<div class="lb-empty">目录加载失败：' + lbEsc(e.message) + '</div>'; } // 异常时提示
+} // 模型加载结束
+
+async function lcLoadConfig() { // 只读展示 localmodels/config.json 的关键字段
+  const box = $('#lcCfgList'); // 取配置容器
+  try { // 捕获 IPC 异常
+    const r = await window.api.localConfig(); // 主进程读取配置（只读，脱敏密钥）
+    if (!r || !r.ok) { box.innerHTML = '<div class="lb-empty">配置读取失败：' + lbEsc((r && r.msg) || '无返回') + '</div>'; return; } // 失败提示
+    const gws = Array.isArray(r.gateways) ? r.gateways : []; // 网关列表
+    // 每个网关渲染成一个独立小区块：字段各占一行，避免多个输入框挤在一行导致换行错位
+    box.innerHTML = gws.map((g) => { // 逐网关拼块
+      const rows = [ ['监听地址', '127.0.0.1:' + g.port], ['模型前缀', g.prefix || ''], ['本地密钥', g.secretMasked || '未设置'], ['配置键名', g.credential_ref || ''], ['启动命令', (g.start_cmd || []).join(' ')] ]; // 字段清单
+      return '<div class="lb-cfg-gw">' + // 网关区块开始
+        '<div class="lb-cfg-gw-head">' + lbEsc(g.display_name || g.id) + '</div>' + // 网关标题
+        rows.map(([k, v]) => '<div class="row"><label>' + lbEsc(k) + '</label><input class="conn-input" type="text" readonly value="' + lbEsc(v) + '"></div>').join('') + // 逐字段只读行
+        '</div>'; // 网关区块结束
+    }).join(''); // 拼接全部网关区块
+  } catch (e) { box.innerHTML = '<div class="lb-empty">配置读取失败：' + lbEsc(e.message) + '</div>'; } // 异常提示
+} // 配置加载结束
+
+function lcEnter() { // 进入本地模型面板时按当前子页加载
+  lcStatus(); // 总是先刷状态
+  if (lcPage === 'models') lcLoadModels(); // 模型页拉目录
+  if (lcPage === 'config') lcLoadConfig(); // 配置页拉只读配置
+} // 进入面板结束
+
+document.querySelectorAll('#lcSeg button').forEach((btn) => { // 绑定本地模型分段子标签
+  btn.onclick = () => { // 点击切换
+    lcPage = btn.dataset.lc; // 记录当前子页
+    document.querySelectorAll('#lcSeg button').forEach((b) => b.classList.toggle('active', b === btn)); // 同步选中态
+    document.querySelectorAll('#localPanel .lb-page').forEach((p) => p.classList.toggle('active', p.id === 'lcPage-' + lcPage)); // 仅切换本面板子页
+    if (lcPage === 'models') lcLoadModels(); // 模型页拉目录
+    if (lcPage === 'config') lcLoadConfig(); // 配置页拉只读配置
+  }; // 点击切换结束
+}); // 分段按钮绑定结束
+
+$('#lcStart').addEventListener('click', async () => { // 启动全部网关
+  lcOut('正在启动 Strata 与 Maya...'); // 提示进行中
+  const r = await window.api.relayStart('localmodels'); // 调用主进程一次拉起两个网关
+  lcOut((r && r.msg) || '启动失败'); // 显示结果
+  lcStatus(); // 刷新状态
+}); // 启动按钮结束
+$('#lcStop').addEventListener('click', async () => { // 停止全部网关
+  const r = await window.api.relayStop('localmodels'); // 递归终止本控制台启动的进程树
+  lcOut((r && r.msg) || '已停止'); // 显示结果
+  setTimeout(lcStatus, 800); // 稍等再刷新状态
+}); // 停止按钮结束
+$('#lcRefresh').addEventListener('click', () => { lcStatus(); lcLoadModels(); }); // 刷新状态与目录
+$('#lcDashboard').addEventListener('click', async () => { // 打开 Maya 控制台设置页
+  const r = await window.api.relayOpenDashboard('localmodels'); // 复用转发模块设置入口
+  lcOut((r && r.msg) || '已打开设置页'); // 显示结果
+}); // 设置按钮结束
+$('#lcModelsRefresh').addEventListener('click', () => lcLoadModels()); // 刷新模型目录
+$('#lcCfgReload').addEventListener('click', () => lcLoadConfig()); // 重新读取配置
+$('#lcRegWb').addEventListener('click', async () => { // 注册到 WorkBuddy
+  lcOut('正在注册到 WorkBuddy...'); // 提示进行中
+  const r = await window.api.relayRegister('localmodels', 'register', 'workbuddy'); // 调用注册脚本
+  lcOut((r && r.ok ? '注册成功：' : '注册失败：') + ((r && r.msg) || '无返回')); // 显示结果
+  lcLoadModels(); // 刷新注册状态
+}); // WorkBuddy 注册结束
+$('#lcRegDsh').addEventListener('click', async () => { // 注册到 DeepSeek Harness
+  lcOut('正在注册到 DeepSeek Harness...'); // 提示进行中
+  const r = await window.api.relayRegister('localmodels', 'register', 'dsh'); // 调用注册脚本
+  lcOut((r && r.ok ? '注册成功：' : '注册失败：') + ((r && r.msg) || '无返回')); // 显示结果
+  lcLoadModels(); // 刷新注册状态
+}); // DSH 注册结束
+$('#lcUninstall').addEventListener('click', async () => { // 卸载两个宿主的桥接模型
+  lcOut('正在卸载桥接模型...'); // 提示进行中
+  const r1 = await window.api.relayRegister('localmodels', 'uninstall', 'dsh'); // 从 DSH 卸载
+  const r2 = await window.api.relayRegister('localmodels', 'uninstall', 'workbuddy'); // 从 WorkBuddy 卸载
+  lcOut('卸载完成：DSH ' + (r1 && r1.ok ? '成功' : '失败') + '，WorkBuddy ' + (r2 && r2.ok ? '成功' : '失败')); // 显示两处结果
+  lcLoadModels(); // 刷新注册状态
+}); // 卸载结束
+setInterval(() => { // 定时轮询：仅面板可见时刷新状态
+  if (!$('#localPanel').classList.contains('hidden')) lcStatus(); // 面板可见才刷新
+}, 6000); // 轮询间隔 6 秒
+
+// ==================== 模型转发板块：三个独立网关 ====================
+const RELAY_MODULES = ['freellmiproxy', '9routerproxy', 'omnirouteproxy']; // 三个转发模块名，与 main.cjs 白名单一致（本地模型已独立成板块）
+function relayChip(module, online, count) { // 更新状态灯与模型数显示
+  const chip = $('#relayChip-' + module); // 取状态灯元素
+  if (chip) { chip.textContent = online ? '在线' : '离线'; chip.className = 'lb-chip ' + (online ? 'ok' : 'wait'); } // 在线绿色、离线灰色
+  const cnt = $('#relayModelCount-' + module); // 取模型数元素
+  if (cnt) cnt.textContent = online ? ('模型 ' + count + ' 个') : '—'; // 在线显示模型数
+} // 状态灯更新结束
+function relayMsg(module, text) { // 显示操作结果提示
+  const el = $('#relayMsg-' + module); // 取提示元素
+  if (el) el.textContent = text; // 写入提示
+} // 提示更新结束
+async function relayStatus(module) { // 查询单个网关状态
+  try { // 捕获 IPC 异常
+    const r = await window.api.relayStatus(module); // 调用主进程探测
+    if (r && r.ok) { // 探测成功
+      relayChip(module, r.online, r.models); // 更新界面
+      return r; // 返回结果
+    } // 成功分支结束
+  } catch (e) { relayChip(module, false, 0); return null; } // 异常按离线处理
+} // 状态查询结束
+async function relayEnter() { // 进入面板时刷新三个网关
+  for (const m of RELAY_MODULES) await relayStatus(m); // 逐个刷新状态
+} // 面板进入初始化结束
+for (const m of RELAY_MODULES) { // 为三个网关绑定按钮事件
+  $('#relayStart-' + m).addEventListener('click', async () => { // 启动按钮
+    relayMsg(m, '正在启动网关...'); // 显示启动中
+    const r = await window.api.relayStart(m); // 调用启动
+    relayMsg(m, (r && r.msg) || '启动失败'); // 显示结果
+    relayStatus(m); // 刷新状态
+  }); // 启动按钮结束
+  $('#relayStop-' + m).addEventListener('click', async () => { // 停止按钮
+    const r = await window.api.relayStop(m); // 调用停止
+    relayMsg(m, (r && r.msg) || '已停止'); // 显示结果
+    setTimeout(() => relayStatus(m), 800); // 稍等再刷新状态
+  }); // 停止按钮结束
+  $('#relayRefresh-' + m).addEventListener('click', () => relayStatus(m)); // 刷新状态按钮
+  $('#relayDashboard-' + m).addEventListener('click', async () => { // 「设置」按钮：打开网关设置网址
+    const r = await window.api.relayOpenDashboard(m); // 调用主进程打开浏览器
+    relayMsg(m, (r && r.msg) || '已打开设置页'); // 显示结果提示
+  }); // 设置按钮结束
+  $('#relayRegDsh-' + m).addEventListener('click', async () => { // 注册到 DSH 按钮
+    relayMsg(m, '正在注册到 DeepSeek Harness...'); // 显示进行中
+    const r = await window.api.relayRegister(m, 'register', 'dsh'); // 调用注册
+    relayMsg(m, (r && r.ok ? '注册成功：' : '注册失败：') + ((r && r.msg) || '无返回')); // 显示结果
+  }); // DSH 注册按钮结束
+  $('#relayRegWb-' + m).addEventListener('click', async () => { // 注册到 WorkBuddy 按钮
+    relayMsg(m, '正在注册到 WorkBuddy...'); // 显示进行中
+    const r = await window.api.relayRegister(m, 'register', 'workbuddy'); // 调用注册
+    relayMsg(m, (r && r.ok ? '注册成功：' : '注册失败：') + ((r && r.msg) || '无返回')); // 显示结果
+  }); // WorkBuddy 注册按钮结束
+  $('#relayUninstall-' + m).addEventListener('click', async () => { // 卸载按钮（危险操作，后果已在 title 提示）
+    relayMsg(m, '正在卸载桥接模型...'); // 显示进行中
+    const r1 = await window.api.relayRegister(m, 'uninstall', 'dsh'); // 从 DSH 卸载
+    const r2 = await window.api.relayRegister(m, 'uninstall', 'workbuddy'); // 从 WorkBuddy 卸载
+    relayMsg(m, '卸载完成：DSH ' + (r1 && r1.ok ? '成功' : '失败') + '，WorkBuddy ' + (r2 && r2.ok ? '成功' : '失败')); // 显示两处结果
+  }); // 卸载按钮结束
+} // 三个网关事件绑定结束
+setInterval(() => { // 定时轮询：仅面板可见时刷新三个网关状态
+  if (!$('#relayPanel').classList.contains('hidden')) RELAY_MODULES.forEach((m) => relayStatus(m)); // 面板可见才刷新
+}, 6000); // 轮询间隔 6 秒
+
+// 连接信息统一填充：密钥只从主进程本机配置读取，公开仓库不保存任何真实密钥
+async function fillConnInfo() { // 读取各桥接网关的 Base URL 与本机密钥并写入只读输入框
+  const pairs = [ // 定义「连接信息提供者 → URL/Key 输入框」映射表
+    ['loomyConn', 'lbConnUrl', 'lbConnKey'], // Loomy 桥接
+    ['tianyiConn', 'tyConnUrl', 'tyConnKey'], // 天翼 token 池
+    ['wb2apiConn', 'wbConnUrl', 'wbConnKey'] // WorkBuddy 池
+  ]; // 映射表结束
+  for (const [fn, urlId, keyId] of pairs) { // 逐个读取三个单实例桥接的连接信息
+    try { // 单个通道失败不影响其它面板
+      const r = await window.api[fn](); // 调用主进程读取本机配置
+      if (r && r.ok) { $('#' + urlId).value = r.url; $('#' + keyId).value = r.key; } // 写入 Base URL 与密钥
+    } catch (e) { /* 通道不可用时保留空值，不写入任何占位密钥 */ }
+  } // 单实例桥接填充结束
+  for (const m of RELAY_MODULES) { // 逐个读取三个转发网关的连接信息
+    try { // 单个网关失败不影响其它网关
+      const r = await window.api.relayConn(m); // 调用主进程读取该网关本机配置
+      if (r && r.ok) { $('#relayConnUrl-' + m).value = r.url; $('#relayConnKey-' + m).value = r.key; } // 写入 Base URL 与密钥
+    } catch (e) { /* 通道不可用时保留空值，不写入任何占位密钥 */ }
+  } // 转发网关填充结束
+  for (const [gwId, urlId, keyId] of [ // 本地模型双网关映射表
+    ['strata', 'lcConnStrataUrl', 'lcConnStrataKey'], // Strata 网关
+    ['maya', 'lcConnMayaUrl', 'lcConnMayaKey'] // Maya 网关
+  ]) { // 逐个读取本机模型网关的连接信息
+    try { // 单个网关失败不影响其它网关
+      const r = await window.api.relayConn('localmodels', gwId); // 调用主进程按网关 id 读取本机配置
+      if (r && r.ok) { $('#' + urlId).value = r.url; $('#' + keyId).value = r.key; } // 写入 Base URL 与密钥
+    } catch (e) { /* 通道不可用时保留空值，不写入任何占位密钥 */ }
+  } // 本地模型网关填充结束
+} // 连接信息填充函数结束
+fillConnInfo(); // 界面加载完成后立即填充一次，保证首次进入任一面板都能复制真实密钥
 </script> <!-- 页面脚本结束 -->
 </body> <!-- 页面主体结束 -->
 </html> <!-- 页面结束 -->

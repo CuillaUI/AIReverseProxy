@@ -1,0 +1,7 @@
+{
+  "project": "workbuddy-bridge",
+  "version": "0.02",
+  "created": "2026-12-05",
+  "updated": "2026-12-05",
+  "note": "0.80：修正全局备份根目录写法——原代码/文档误写为 D:\\Programs_backup（下划线在 Programs 之后），统一改为 D:\\Programs\\_backup 并迁移历史备份，脚本与文档同步更正。原记录：0.01：workbuddy2api-panel（腾讯 CodeBuddy 多账号 OpenAI 兼容网关）整合进 AIReverseProxy 控制台的首个版本：Go 源码随包分发、控制台新增「WorkBuddy 池」标签、一键启停、注册脚本支持 WorkBuddy / DeepSeek Harness 双宿主。"
+}

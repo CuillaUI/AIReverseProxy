@@ -1,0 +1,8 @@
+{
+  "version": "0.04",
+  "module": "localmodels",
+  "gateways": {
+    "strata": "D:\\Programs\\Strata (47831)",
+    "maya": "D:\\Programs\\project-maya (8080)"
+  }
+}

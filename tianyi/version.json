@@ -1,0 +1,7 @@
+{
+  "project": "tianyi-bridge",
+  "version": "0.09",
+  "created": "2026-12-03",
+  "updated": "2026-12-05",
+  "note": "0.80：修正全局备份根目录写法——原代码/文档误写为 D:\\Programs_backup（下划线在 Programs 之后），统一改为 D:\\Programs\\_backup 并迁移历史备份，脚本与文档同步更正。原记录：0.08：修复已订阅模型上下文长度显示错误（用户实测 Xing4.1-Preview 显示 262K 而非官方 1M）：上游不返回 context_length 时桥接按缺省 256K 处理，合并逻辑新增用内置目录纠正——上游缺省 256K 且内置目录有更准确值时覆盖，如 Xing4.1-Preview 的 100 万；0.07：修复 DSH 重新生成 settings.yaml 时注册写错文件：有 settings.yaml.imported 就强制写 Cordis 补丁，并重新注册 tianyi provider 到 DSH；0.06：接入天翼控制台用量基线（本次按 3818.85 万 Token / 263 次调用 / 235 次成功设基线），剩余额度 = 资源包总量 − 官方基线 − 本地桥接统计，配置页可更新基线；0.05：新增本地 token 用量统计与 /v1/usage；0.04：补齐 5 个已知模型 ID；0.03：Key 池改主进程本地读写；0.02：接入 Electron 控制台；0.01：天翼 token 池桥接模块首版。"
+}

@@ -1,0 +1,10 @@
+{
+  "_说明": "复制本文件为 keys.json 后填写天翼 AI 开放平台生成的 sk- API Key；keys.json 仅存本机且已被 .gitignore 排除。",
+  "keys": [
+    {
+      "name": "主账号",
+      "secret": "sk-在这里填写天翼控制台生成的 API Key",
+      "enabled": true
+    }
+  ]
+}

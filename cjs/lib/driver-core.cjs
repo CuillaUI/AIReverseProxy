@@ -227,13 +227,27 @@ function createRuntime(siteConfig) { // 创建驱动运行时，siteConfig 会�
     for (const f of ['DevToolsActivePort', 'SingletonLock', 'SingletonCookie', 'SingletonSocket']) {
       try { fs.rmSync(path.join(dir, f), { force: true, recursive: true }); } catch (e) { /* ignore */ }
     }
+    // 启动前清掉上次运行留下的可再生遥测与着色器缓存，控制项目体积；
+    // 只删缓存类文件，绝不碰 Cookie、Local Storage、IndexedDB 等登录态
+    for (const f of ['BrowserMetrics-spare.pma', 'BrowserMetrics', 'Crashpad', 'ShaderCache', 'GrShaderCache', 'GPUPersistentCache']) {
+      try { fs.rmSync(path.join(dir, f), { force: true, recursive: true }); } catch (e) { /* ignore */ }
+    }
     const exe = findChrome();
+    // 把 HTTP/媒体磁盘缓存挪出项目目录，落到系统临时区，避免每次运行都把项目撑大；
+    // 登录态（Cookie、Local Storage、IndexedDB）仍留在 user-data-dir 内不受影响
+    const cacheDir = path.join(require('os').tmpdir(), 'AIReverseProxy-cache', site.id + '-' + String(profile || 'default'));
+    fs.mkdirSync(cacheDir, { recursive: true });
     const args = [
       `--user-data-dir=${dir}`,
+      `--disk-cache-dir=${cacheDir}`,
+      '--disk-cache-size=10485760',
+      '--media-cache-size=10485760',
       '--remote-debugging-port=0',
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-extensions',
+      '--disable-component-update',
+      '--disable-background-networking',
       '--disable-blink-features=AutomationControlled',
       '--disable-gpu',
       '--no-sandbox',
