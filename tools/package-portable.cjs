@@ -60,7 +60,6 @@ copyDir(path.join(DIST, 'cjs'), path.join(STAGE, 'dist', 'cjs')); // 复制发�
 copyDir(path.join(ROOT, 'cjs'), path.join(STAGE, 'cjs')); // 复制源码驱动供重新扫描使用
 copyDir(path.join(ROOT, 'tools'), path.join(STAGE, 'tools'), (src) => !/__pycache__|\.pyc$/i.test(src)); // 复制工具脚本供扫描与版本递增使用，排除 Python 缓存 // 减体积
 copyDir(path.join(ROOT, 'docs'), path.join(STAGE, 'docs')); // 复制站点适配文档
-copyDir(path.join(ROOT, 'loomy'), path.join(STAGE, 'loomy'), (src) => !/__pycache__|\.pyc$|[\\/]logs[\\/]|[\\/]backups[\\/]|accounts\.json$|catalog\.cache\.json$/i.test(src)); // 复制 Loomy 桥接源码，排除缓存、日志、备份与含密码的账号池文件
 copyDir(path.join(ROOT, 'tianyi'), path.join(STAGE, 'tianyi'), (src) => !/__pycache__|\.pyc$|[\\/]logs[\\/]|[\\/]backups[\\/]|keys\.json$|catalog\.cache\.json$/i.test(src)); // 复制天翼 token 池桥接源码，排除缓存、日志、备份与含 sk- 密钥的 keys.json
 copyDir(path.join(ROOT, 'config'), path.join(STAGE, 'config')); // 复制根目录配置与版本信息
 copyDir(path.join(ROOT, 'assets'), path.join(STAGE, 'assets')); // 复制项目 LOGO 与图标资源

@@ -1,7 +1,10 @@
+---
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # localmodels · 本地模型转发模块
 
-把两个**本机**大模型网关统一到一个模块里，与其它转发模块（freellmiproxy / 9routerproxy / omnirouteproxy）行为一致：
-一键启停、状态探测、注册到 DeepSeek Harness 与 WorkBuddy、卸载。
+把两个**本机**大模型网关统一到一个模块里：一键启停、状态探测、注册到 DeepSeek Harness 与 WorkBuddy、卸载。
 
 ## 网关
 

@@ -1,3 +1,7 @@
+---
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # localmodels 更新日志
 
 ## 0.01

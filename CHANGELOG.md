@@ -1,4 +1,55 @@
+---
+version: 1.91.1
+display_name: AIReverseProxy 项目
+display_name_en: AIReverseProxy Project
+description_zh: 网页版大模型 OpenAI 兼容 API 网关，在同一控制台汇聚多个本机/第三方模型来源，支持桥接、注册到 DeepSeek Harness 与 WorkBuddy。通过 CDP 复用浏览器登录态，把 DeepSeek、通义千问、豆包、ChatGPT、腾讯 AI Studio、Kimi、Z.ai 等统一暴露为本地 OpenAI 端点。
+description_en: Local OpenAI-compatible API gateway console aggregating multiple local and third-party model sources, supports bridging and registration to DeepSeek Harness and WorkBuddy. Reuses browser login state via CDP to expose DeepSeek, Qwen, Doubao, ChatGPT, Tencent AI Studio, Kimi, Z.ai etc. as a local OpenAI endpoint.
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # 更新日志
+
+2026-12-06 20:52（北京时间）从 DSH 宿主 settings.yaml.imported 删除 loomy provider（4 个 LOOMYBRIDGE_ 模型：spark-x2.6 / DeepSeek-V4.1-Flash / GLM-5.3-Flash / qwen3.8-flash），并从 .credentials.yaml 清理 LOOMYBRIDGE_GATEWAY_KEY 与 LOOMY_ACCOUNT_* 密钥，彻底清除 loomy 模型列表；版本 0.90→0.91。改动前镜像备份 D:\Programs\_backup\AIReverseProxy-pre-remove-loomy-models-20261206-204707.tar.gz 并跑 prune_backups.py --apply。
+## 0.91
+
+- 2026-12-06 20:52：从 DSH 宿主 settings.yaml.imported 删除 loomy provider（4 个 LOOMYBRIDGE_ 模型），并从 .credentials.yaml 清理 LOOMY 密钥，彻底清除 loomy 模型列表。
+
+
+2026-12-06 20:47（北京时间）修复 preload.cjs relayStart/relayStop/relayStatus 未传 gwId，点击启动/停止 Maya 时实际作用到了 Strata；现 relayStart/relayStop/relayStatus 按 gwId（strata/maya）独立启停。版本 0.89→0.90。改动前镜像备份 D:\Programs\_backup\AIReverseProxy-pre-preload-gw-fix-20261206-204547.tar.gz 并跑 prune_backups.py --apply。
+## 0.90
+
+- 2026-12-06 20:47：修复 preload.cjs relayStart/relayStop/relayStatus 未传 gwId，点击启动/停止 Maya 时实际作用到了 Strata；现按 gwId 独立启停。
+
+
+2026-12-06 20:28（北京时间）本地模型启停改为单网关粒度：relayStart/relayStop/relayStatus 新增 gwId 参数，按 gwId（strata/maya）独立启停，进程按 gwId 索引保存；index.html 的启停按钮拆为「启动/停止 Strata」「启动/停止 Maya」两对，避免两个本地模型网关同时运行撑爆硬件；模型目录与注册保持合并，两个网关模型仍可在选择器里看到并二选一；版本 0.88→0.89。改动前镜像备份 D:\Programs\_backup\AIReverseProxy-pre-localmodels-single-gw-20261206-202608.tar.gz 并跑 prune_backups.py --apply。
+## 0.89
+
+- 2026-12-06 20:28：本地模型启停改为单网关粒度，可仅启 Strata 或 Maya，避免两个本地模型网关同时运行撑爆硬件。
+
+
+- version: 0.88
+- display_name: AIReverseProxy 项目
+- display_name_en: AIReverseProxy Project
+- description_zh: 网页版大模型 OpenAI 兼容 API 网关，在同一控制台汇聚多个本机/第三方模型来源，支持桥接、注册到 DeepSeek Harness 与 WorkBuddy
+- description_en: Local OpenAI-compatible API gateway console that aggregates multiple local and third-party model sources, supports bridging and registration to DeepSeek Harness and WorkBuddy
+
+
+2026-12-06 19:44（北京时间）彻底删除三个模型转发模块（freellmiproxy/FreeLLM、9routerproxy/9Router、omnirouteproxy/OmniRoute）及全部代码文件（含 register.py、config.json、测试脚本、缓存、历史备份）。主进程 electron-ui/main.cjs：删除 relayChildren 引用、stopAllChildren 退出清理循环、bridgeTarget 的 FREellm_/R9_/OMNI_ 路由分支、bridge:models 的三个模块目录循环；IPC relay:* 与 localmodels 公共基础设施（relayAddr/relayConfig/relayProbe/relayFetchModels/relay:start/stop/status/models/openDashboard/conn）保留供本地模型 Strata/Maya 复用。预加载层 preload.cjs：删除三个模块专属 API，保留 relay* 供 localmodels 板块复用。界面 index.html：删除 tabRelay 标签、relayPanel 整块 HTML、三个模块 dock 图标、tabs 数组、会话分组与桥接计数、fillConnInfo 的三个模块映射与 RELAY_MODULES 读取循环；localmodels 本地模型板块完整保留。同步清理 .gitignore、README 桥接矩阵/目录树/五板块表述；版本 0.86→0.87。历史 CHANGELOG/Handoff/memory 日志按原样保留不篡改。改动前镜像备份 D:\Programs\_backup\AIReverseProxy-pre-remove-relay-20261206-194542.tar.gz 并跑 prune_backups.py --apply。
+## 0.88
+
+- 2026-12-06 20:02（北京时间）补全 CHANGELOG/Handoff/README 元数据五字段（version/display_name/display_name_en/description_zh/description_en），版本 0.87→0.88
+
+
+## 0.87
+
+- 2026-12-06 19:44：完整移除三个模型转发模块（freellmiproxy/FreeLLM、9routerproxy/9Router、omnirouteproxy/OmniRoute）及全部源码、配置、账号密钥、日志与历史备份。主进程 electron-ui/main.cjs：删除 relayChildren 引用、stopAllChildren 退出清理循环、bridgeTarget 的 FREellm_/R9_/OMNI_ 路由分支、bridge:models 的三个模块目录循环；IPC relay:* 与 localmodels 公共基础设施（relayAddr/relayConfig/relayProbe/relayFetchModels/relay:start/stop/status/models/openDashboard/conn）保留供本地模型 Strata/Maya 复用。预加载层 preload.cjs：删除三个模块专属 API，保留 relay* 供 localmodels 板块复用。界面 index.html：删除 tabRelay 标签、relayPanel 整块 HTML、三个模块 dock 图标、tabs 数组、会话分组与桥接计数、fillConnInfo 的三个模块映射与 RELAY_MODULES 读取循环；localmodels 本地模型板块完整保留。同步清理 .gitignore、README 桥接矩阵/目录树/五板块表述；版本 0.86→0.87。历史 CHANGELOG/Handoff/memory 日志按原样保留不篡改。改动前镜像备份 D:\Programs\_backup\AIReverseProxy-pre-remove-relay-20261206-194542.tar.gz 并跑 prune_backups.py --apply。
+
+
+2026-12-06 08:59（北京时间）彻底删除 Loomy 桥接模块：移除 loomy/ 目录及全部源码/配置/日志/备份，清理 main.cjs 全部 loomy IPC 与子进程管理、preload.cjs 十三个 API、index.html 面板/脚本/导航（保留共享工具函数并内联天翼密钥过滤常量），同步打包脚本、.gitignore、README 及各桥接模块文档；历史日志保留不篡改，版本 0.85→0.86
+## 0.86
+
+- 2026-12-06 08:59：完整移除 Loomy 桥接（讯飞积分网关）及其所有代码与文件。删除 `loomy/` 整个目录（含 account_* 账号池、bridge/anthropic 适配器、register/doctor 脚本、配置、账号池、审计日志与历史备份），并终止其运行中的网关进程。主进程 `electron-ui/main.cjs`：移除 5 个 LOOMY 常量、`loomyChild` 引用与退出清理、850–1087 行整个 loomy IPC 段（start/stop/status/query/admin/config/register/logs/probe/doctor/client-session/conn）、`bridgeTarget` 的 `LOOMYBRIDGE_` 路由、`bridge:models` 的 loomy 分支；`TIANYI_SECRET_KEYS` 原先从 `LOOMY_SECRET_KEYS` 派生，改为内联独立定义，确保天翼模块零回归。预加载层 `preload.cjs` 移除 13 个 loomy API。界面 `index.html`：删除 `loomyPanel` 整块 HTML、loomy JS 段（1488–1815）、顶部 `tabLoomy` 与底部 dock 图标、`tabs` 数组项、会话分组与桥接计数、连接信息映射；`LB_FMT`/`lbEsc` 两个被天翼/WorkBuddy/本地模型共用的工具函数提取保留，其余 `.lb-*` 通用样式保留。同步清理 `tools/package-portable.cjs` 的 loomy 复制行、`.gitignore` 的 loomy 忽略项，README 桥接矩阵/目录树/七板块→六板块表述，tianyi/workbuddy/9router/freellmiproxy/omnirouteproxy 文档与设计规格中的 loomy 现状描述。历史 CHANGELOG/Handoff/memory 日志按原样保留不篡改。验证：`node --check` 三个 CJS 与内嵌 JS 全部通过，section 标签 6 开 6 闭，活跃文件 loomy 残留归零。改动前镜像备份 `D:\Programs\_backup\AIReverseProxy-pre-remove-loomy-20261206-085541.tar.gz` 并跑 `prune_backups.py --apply`。
+
 
 2026-12-06 07:35（北京时间）重写 README 项目介绍、公开仓库凭据脱敏、补齐配置模板与动态连接信息，版本 0.82→0.84
 2026-12-06 07:38（北京时间）推送 v0.85 到 GitHub，更新仓库介绍/主页/20 个主题，远端 README 与 HEAD 校验一致
@@ -389,3 +440,6 @@
 - 2026-12-05（v0.64 续三，状态胶囊颜色修复）：**WB 模块点启动后「运行中」标签是灰色**——CSS 只定义了 `.lb-chip.on`（绿）/`off`（红）/`wait`（橙），而 WB 与 OC 面板的 `wbSetChip` / `ofSetChip` 用的是不存在的 `ok` / `warn` 类名，落到基础灰色；Loomy / 天翼池用 `on`/`wait`/`off` 所以正常。修复：WB 运行中→`on`（绿）、异常→`wait`（橙）、未启动→`off`（红），OC 同步修正。语法检查通过
 - 2026-12-05（v0.64 续四，孤儿进程生命周期修复）：**「停止」按钮杀不掉外部启动的 workbuddy.exe**——控制台只认自己拉起的子进程（`wb2apiRunning()` 查引用），孤儿进程（上一会话遗留、控制台崩溃、手动跑 start.bat）端口在监听但引用为空，点「停止」走「网关未运行」直接返回，进程永远活着；点「启动」也会因端口被占而失败。修复三处：① 新增 `wb2apiFindPidOnPort()`——netstat 定位监听 7864 的 PID；② `wb2api:stop`——引用为空时先探测端口，孤儿进程按 PID 精准终止（netstat 失败按 `workbuddy.exe` 镜像名兜底，该二进制名专属本模块）；③ `wb2api:status` / `wb2api:start`——引用为空时探测端口，孤儿进程也算「运行中」，启动时提示「由外部进程启动，请先点停止」避免端口冲突。实测：外部启动 workbuddy.exe → netstat 定位 PID 32924 → taskkill 终止 → 7864 释放。另确认控制台启动时无任何自动拉起逻辑（仅点击「启动」才拉起）
 - 2026-12-05（v0.79，项目瘦身 5.5G→146M）：**全项目体积从 5.5G 压到 146M，功能零改动**。分四层处理：① **git 垃圾对象**——`.git/objects` 里 pack 含 944MB 不可达大 blob（三个 160MB 级 portable zip 与便携包暂存的历史副本，5 个提交的仓库实际源码仅 1.8MB），`git gc --prune=now` 后 813K，`git fsck` 通过；② **可再生产物**——删 `dist/release/`（打包暂存目录 + v0.18/v0.19/v0.23 三个 160MB portable zip，共 1.4G）、`target/`（413M Rust 构建产物）、`tools/desktop-launcher/target/`、`dist/electron-ui/`（106KB 过期副本，源码 224KB 才是活的）、`backups/`（15 个与本项目无关的 cordis 备份）、根目录 `_cdp_switch.js`/`_cdp_acct.js` 一次性调试脚本，全部无引用可重新生成；③ **浏览器 profile 缓存**——9 个站点 profile 共 2.3G，登录态（Cookie/Login Data/Local Storage/Session Storage/IndexedDB/Local State 解密密钥）仅占 64MB，其余是 Edge 组件缓存（`component_crx_cache` 645M、`ProvenanceData` 506M、`Crashpad` 111M、`BrowserMetrics` 96M、`Edge Entity Extraction` 142M、`Edge Wallet` 73M…）与网页缓存（`Default/Cache`+`Code Cache`），按黑名单精确删除 1084 项，9 个 profile 登录态逐一核验完好；④ **根治缓存再生**——实测启动一次网关 dist 就涨 68M（Edge 每次运行重新写缓存，删了还会长），所以在两处驱动启动参数加 `--disk-cache-dir` 指向系统 temp + `--disk-cache-size=10MB` 把磁盘缓存挪出项目，并在 `driver-core.cjs` 与 `deepseek-driver.cjs` 启动前清掉 `BrowserMetrics-spare.pma`/`Crashpad`/`ShaderCache` 等可再生遥测文件（只删缓存类，绝不碰登录态）。复测：启动网关跑一轮 dist 仅 +4M（且为运行期瞬时占用，下次启动前清除），temp 侧 6.9M。**功能复验全过**：`--help`/`init`/`clean` 正常，`/health` `{"ok":true}`，`/status` 驱动 running、`/v1/models` 拉到 tencent 模型列表，`/config` `/queue` `/history` 均正常返回；18 个 cjs 驱动 `node --check` 全过，Electron 控制台正常启动（注意：本 shell 环境带 `ELECTRON_RUN_AS_NODE=1`，直跑 electron 会报 `Cannot find module 'electron'`，启动器源码里已 `env_remove` 掉，用户双击 `AIReverseProxy 控制台.exe` 不受影响）
+
+## 1.91.1 · 2026-12-07 · 元数据补全
+- 2026-12-07 08:53(北京时间) 全局统一给所有自制项目补全 SKILL.md/README.md/CHANGELOG.md/HANDOFF.md/INSTALL.md/PIPELINE.md/PUBLISHING.md/VERSION/version.json 的 version、display_name、display_name_en、description_zh、description_en 五个字段；版本号按全局规则 0.91 → 1.91.1。

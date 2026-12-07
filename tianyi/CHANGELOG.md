@@ -1,3 +1,7 @@
+---
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # 天翼 token 池桥接 更新日志
 模块目录：`tianyi/` · 当前版本：**0.08**（version.json，改动叠加 0.01）
 
@@ -5,7 +9,7 @@
 - 2026-12-04：`loomy/config.json` 监听端口 17890→19876；`electron-ui/main.cjs` 的端口回落、启动失败提示、模型前缀路由注释与天翼避让说明同步改为 19876；`electron-ui/index.html` 监听地址展示、README / loomy/README / tianyi 文档说明同步更新
 - 2026-12-03：天翼 Key 池表格新增「最近使用」列，显示每把 Key 最近一次被调度的时间戳（网关在线时来自运行时快照，离线时显示破折号）；用户可直观判断当前使用的是哪把 Key
 - 2026-12-03：修复「启动天翼网关并注册到 DeepSeek 后，DSH 模型选择器看不到 TIANYI_ 模型」：新版 DSH 会重新生成 `~/.dsh/settings.yaml`，注册脚本原来只看该文件是否存在就写入它，但 DSH 实际读取 `~/.dsh/profiles/desktop/cordis.patch.yml`
-- 2026-12-03：已用修复后的脚本重新执行天翼 DSH 注册，`cordis.patch.yml` 现含 `tianyi` provider（baseURL 127.0.0.1:17900）与 5 个 TIANYI_ 模型，凭据引用 `TIANYI_GATEWAY_KEY` 保持不变；需重启 DSH 才会出现在模型选择器。主版本 0.53→0.54、tianyi 0.06→0.07、loomy 0.13→0.14（运行版本字符串同步）
+- 2026-12-03：已用修复后的脚本重新执行天翼 DSH 注册，`cordis.patch.yml` 现含 `tianyi` provider（baseURL 127.0.0.1:17900）与 5 个 TIANYI_ 模型，凭据引用 `TIANYI_GATEWAY_KEY` 保持不变；需重启 DSH 才会出现在模型选择器。主版本 0.53→0.54、tianyi 0.06→0.07
 - 2026-12-03：天翼额度估算接入官方用量基线：`config.json` 新增 `usage_baseline_tokens = 38188500`、`usage_baseline_requests = 263`、`usage_baseline_success_requests = 235`，来自用户抄录的天翼控制台数据；初始剩余额度按 10 亿 − 基线 ≈ 961,811,500 token
 - 2026-12-03：控制台 Key 池页指标卡改为「今日已用（本地桥接）」「累计已用（含官方基线）」「剩余额度估算」，新增基线/本地新增/调用次数明细行；配置页新增资源包总量与三个基线字段，保存时校验非负。主版本 0.52→0.53、tianyi 0.05→0.06
 - 2026-12-03：天翼 token 池新增本地用量统计：`key_pool.py` 按上游 `usage` 累计每把 Key 的今日/累计输入+输出 token、缓存命中 token 与请求数，按本地自然日重置并持久化到 `keys.json`（不上传）

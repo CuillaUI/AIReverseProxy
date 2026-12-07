@@ -1,3 +1,7 @@
+---
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # tianyi-bridge（天翼 AI token 池桥接模块）
 
 版本：0.07（详见 `version.json`）
@@ -7,9 +11,9 @@
 ## 设计边界
 
 - 上游是标准 OpenAI 接口：`https://api-maas.teleai.com.cn/v1`，模型 `Xing4.1-Preview`，鉴权为 `Authorization: Bearer sk-...`。
-- 与 `loomy/` 不同：天翼没有桌面客户端登录态、密码短信登录或签名协议，本模块只做 **API Key 池**，没有自动续期守护线程。
+- 天翼没有桌面客户端登录态、密码短信登录或签名协议，本模块只做 **API Key 池**，没有自动续期守护线程。
 - 仅监听 `127.0.0.1`，本地密钥用常量时间比较；审计日志只写元数据，绝不记录 Key、请求体或回复内容。
-- 注册到宿主时模型 ID 加 `TIANYI_` 前缀；所有入站端点先剥离前缀并按白名单规范大小写，再改写请求体转发上游——避免重演 loomy 0.46 的前缀 400 问题。
+- 注册到宿主时模型 ID 加 `TIANYI_` 前缀；所有入站端点先剥离前缀并按白名单规范大小写，再改写请求体转发上游。
 - 已接入 Electron 控制台（v0.02）：顶部「天翼池」标签与底部停靠栏提供图形操作；命令行入口仍完整保留。
 
 ## 快速开始
@@ -59,7 +63,7 @@
 ## 配置要点（`config.json`）
 
 - `listen_host`：强制 `127.0.0.1`，改成其它值会拒绝启动。
-- `listen_port`：默认 `17900`，避开 loomy 的 `19876`；改端口后需重新注册模型。
+- `listen_port`：默认 `17900`；改端口后需重新注册模型。
 - `local_secret`：本地网关密钥，至少 16 位；注册时写入宿主配置。
 - `model_whitelist`：默认只有 `Xing4.1-Preview`；大小写以本列表为准，网关会自动规范请求里的拼写。
 - `keys_file`：默认 `keys.json`；`strategy` 支持 `round_robin` / `least_used` / `lru`。

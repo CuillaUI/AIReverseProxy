@@ -1,7 +1,37 @@
+---
+version: 1.91.1
+display_name: AIReverseProxy 项目
+display_name_en: AIReverseProxy Project
+description_zh: 网页版大模型 OpenAI 兼容 API 网关，在同一控制台汇聚多个本机/第三方模型来源，支持桥接、注册到 DeepSeek Harness 与 WorkBuddy。通过 CDP 复用浏览器登录态，把 DeepSeek、通义千问、豆包、ChatGPT、腾讯 AI Studio、Kimi、Z.ai 等统一暴露为本地 OpenAI 端点。
+description_en: Local OpenAI-compatible API gateway console aggregating multiple local and third-party model sources, supports bridging and registration to DeepSeek Harness and WorkBuddy. Reuses browser login state via CDP to expose DeepSeek, Qwen, Doubao, ChatGPT, Tencent AI Studio, Kimi, Z.ai etc. as a local OpenAI endpoint.
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # AIReverseProxy 项目交接文档
 
+2026-12-06 20:52（北京时间）从 DSH 宿主 settings.yaml.imported 删除 loomy provider（4 个 LOOMYBRIDGE_ 模型：spark-x2.6 / DeepSeek-V4.1-Flash / GLM-5.3-Flash / qwen3.8-flash），并从 .credentials.yaml 清理 LOOMYBRIDGE_GATEWAY_KEY 与 LOOMY_ACCOUNT_* 密钥，彻底清除 loomy 模型列表；版本 0.90→0.91。改动前镜像备份 D:\Programs\_backup\AIReverseProxy-pre-remove-loomy-models-20261206-204707.tar.gz 并跑 prune_backups.py --apply。
+
+
+2026-12-06 20:47（北京时间）修复 preload.cjs relayStart/relayStop/relayStatus 未传 gwId，点击启动/停止 Maya 时实际作用到了 Strata；现 relayStart/relayStop/relayStatus 按 gwId（strata/maya）独立启停。版本 0.89→0.90。改动前镜像备份 D:\Programs\_backup\AIReverseProxy-pre-preload-gw-fix-20261206-204547.tar.gz 并跑 prune_backups.py --apply。
+
+
+2026-12-06 20:28（北京时间）本地模型启停改为单网关粒度：relayStart/relayStop/relayStatus 新增 gwId 参数，按 gwId（strata/maya）独立启停，进程按 gwId 索引保存；index.html 的启停按钮拆为「启动/停止 Strata」「启动/停止 Maya」两对，避免两个本地模型网关同时运行撑爆硬件；模型目录与注册保持合并，两个网关模型仍可在选择器里看到并二选一；版本 0.88→0.89。改动前镜像备份 D:\Programs\_backup\AIReverseProxy-pre-localmodels-single-gw-20261206-202608.tar.gz 并跑 prune_backups.py --apply。
+
+- version: 0.91
+- display_name: AIReverseProxy 项目
+- display_name_en: AIReverseProxy Project
+- description_zh: 网页版大模型 OpenAI 兼容 API 网关，在同一控制台汇聚多个本机/第三方模型来源，支持桥接、注册到 DeepSeek Harness 与 WorkBuddy
+- description_en: Local OpenAI-compatible API gateway console that aggregates multiple local and third-party model sources, supports bridging and registration to DeepSeek Harness and WorkBuddy
+
+
+2026-12-06 19:44（北京时间）彻底删除三个模型转发模块（freellmiproxy/FreeLLM、9routerproxy/9Router、omnirouteproxy/OmniRoute）及全部代码文件（含 register.py、config.json、测试脚本、缓存、历史备份）。主进程 electron-ui/main.cjs：删除 relayChildren 引用、stopAllChildren 退出清理循环、bridgeTarget 的 FREellm_/R9_/OMNI_ 路由分支、bridge:models 的三个模块目录循环；IPC relay:* 与 localmodels 公共基础设施（relayAddr/relayConfig/relayProbe/relayFetchModels/relay:start/stop/status/models/openDashboard/conn）保留供本地模型 Strata/Maya 复用。预加载层 preload.cjs：删除三个模块专属 API，保留 relay* 供 localmodels 板块复用。界面 index.html：删除 tabRelay 标签、relayPanel 整块 HTML、三个模块 dock 图标、tabs 数组、会话分组与桥接计数、fillConnInfo 的三个模块映射与 RELAY_MODULES 读取循环；localmodels 本地模型板块完整保留。同步清理 .gitignore、README 桥接矩阵/目录树/五板块表述；版本 0.86→0.87。历史 CHANGELOG/Handoff/memory 日志按原样保留不篡改。改动前镜像备份 D:\Programs\_backup\AIReverseProxy-pre-remove-relay-20261206-194542.tar.gz 并跑 prune_backups.py --apply。
+
+
 生成时间：2026-11-27 11:05（GMT+8）
-最后更新：2026-12-06 07:38（GMT+8）
+最后更新：2026-12-06 20:52（GMT+8）
+
+2026-12-06 08:59（北京时间）彻底删除 Loomy 桥接模块：移除 loomy/ 目录及全部源码/配置/日志/备份，清理 main.cjs 全部 loomy IPC 与子进程管理、preload.cjs 十三个 API、index.html 面板/脚本/导航（保留共享工具函数并内联天翼密钥过滤常量），同步打包脚本、.gitignore、README 及各桥接模块文档；历史日志保留不篡改，版本 0.85→0.86
+
 
 ## 0++++++++. 公开仓库发布：介绍重写 + 凭据脱敏（2026-12-06 07:35）
 

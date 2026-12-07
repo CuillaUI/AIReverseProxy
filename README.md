@@ -1,10 +1,26 @@
+---
+version: 1.91.1
+display_name: AIReverseProxy 项目
+display_name_en: AIReverseProxy Project
+description_zh: 网页版大模型 OpenAI 兼容 API 网关，在同一控制台汇聚多个本机/第三方模型来源，支持桥接、注册到 DeepSeek Harness 与 WorkBuddy。通过 CDP 复用浏览器登录态，把 DeepSeek、通义千问、豆包、ChatGPT、腾讯 AI Studio、Kimi、Z.ai 等统一暴露为本地 OpenAI 端点。
+description_en: Local OpenAI-compatible API gateway console aggregating multiple local and third-party model sources, supports bridging and registration to DeepSeek Harness and WorkBuddy. Reuses browser login state via CDP to expose DeepSeek, Qwen, Doubao, ChatGPT, Tencent AI Studio, Kimi, Z.ai etc. as a local OpenAI endpoint.
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # AIReverseProxy
+
+- version: 0.88
+- display_name: AIReverseProxy 项目
+- display_name_en: AIReverseProxy Project
+- description_zh: 网页版大模型 OpenAI 兼容 API 网关，在同一控制台汇聚多个本机/第三方模型来源，支持桥接、注册到 DeepSeek Harness 与 WorkBuddy
+- description_en: Local OpenAI-compatible API gateway console that aggregates multiple local and third-party model sources, supports bridging and registration to DeepSeek Harness and WorkBuddy
+
 
 把网页版大模型包装成本地 **OpenAI 兼容 API** 的网关，并在同一个控制台里汇聚多个本机模型来源。
 
 不需要官方 API Key：网关通过 CDP 复用你在浏览器里的登录态，把 DeepSeek、通义千问、豆包、ChatGPT、腾讯 AI Studio、Kimi、Z.ai 以及扫描生成的第三方聊天站，统一暴露成 `http://127.0.0.1:6788/v1/chat/completions`。
 
-**当前版本 `0.85`** · Rust + axum · Node CDP 驱动 · Electron 控制台 · MIT · [CuillaUI/AIReverseProxy](https://github.com/CuillaUI/AIReverseProxy)
+**当前版本 `0.91`** · Rust + axum · Node CDP 驱动 · Electron 控制台 · MIT · [CuillaUI/AIReverseProxy](https://github.com/CuillaUI/AIReverseProxy)
 
 > 网页 DOM 改版会导致驱动失效，这是复用登录态方案的固有代价；项目提供选择器热加载、自适应修复与站点扫描来把维护成本压到最低。
 
@@ -16,7 +32,7 @@
 |---|---|
 | 有网页版账号，没有官方 API Key | 复用浏览器登录态，直接给本地工具一个 OpenAI 端点 |
 | 多个 Agent 客户端（opencode / WorkBuddy / DeepSeek Harness / Claude Code）要接不同来源 | 统一 `/v1/models` + `/v1/chat/completions`，模型名前缀路由 |
-| 手上有若干额度池、Key 池、本地模型网关 | 七个桥接板块一键启停、诊断、注册到宿主，外部网关源码零改动 |
+| 手上有若干额度池、Key 池、本地模型网关 | 五个桥接板块一键启停、诊断、注册到宿主，外部网关源码零改动 |
 | 站点改版、选择器失效 | 扫描器自动学习 DOM，规则库 + 手工覆盖 + 自适应修复三层兜底 |
 | 只想在本机用，不想暴露服务 | 默认只监听 `127.0.0.1`，可选 `ApiKey`、每 IP 限流、请求体上限 |
 
@@ -27,7 +43,7 @@
 - **OpenAI 协议完整度**：`GET /v1/models`、`POST /v1/chat/completions`（非流式 + SSE 流式）、`tools` 转 `tool_calls`、`usage` 近似估算、`image_url` 多模态注入
 - **真流式**：无工具时网页生成增量实时推 SSE，控制台逐字渲染；有工具时退回假流式以保证工具块完整
 - **多站点故障转移**：`FallbackSites` 备用链，额度耗尽或驱动不可用时自动切换
-- **七板块控制台**：网关控制 / Loomy 桥接 / 天翼池 / WorkBuddy 池 / 本地模型 / 模型转发 / 对话，底部玻璃停靠栏与液态选中指示器
+- **五板块控制台**：网关控制 / 天翼池 / WorkBuddy 池 / 本地模型 / 对话，底部玻璃停靠栏与液态选中指示器
 - **桥接即插即用**：`relaylib/register_engine.py` 从各网关 `/v1/models` 拉目录，按前缀幂等注册到 DeepSeek Harness 与 WorkBuddy，写前自动镜像备份、卸载只删自己前缀
 - **可观测**：`/metrics`（Prometheus）、`/queue`（在途/排队/并发）、`/status`、`/health`、按日滚动日志、脱敏审计
 - **热更新**：`POST /config` 即时生效超时/鉴权/限流/缓存/流式等字段；`POST /selectors/reload` 无需重启浏览器
@@ -49,10 +65,10 @@ cjs/<site>-driver.cjs（Node，无第三方依赖）
         ▼
 Edge / Chrome ──DOM──▶ 各个网页版聊天站
 
-控制台主进程（Electron）──IPC──▶ 七个桥接板块
+控制台主进程（Electron）──IPC──▶ 五个桥接板块
         │  各自本机端口 + 模型前缀
         ▼
-Loomy / 天翼 / WorkBuddy / Strata / Maya / FreeLLM / 9Router / OmniRoute
+天翼 / WorkBuddy / Strata / Maya
         │  relaylib 注册引擎
         ▼
 DeepSeek Harness · WorkBuddy 的模型选择器
@@ -66,7 +82,7 @@ DeepSeek Harness · WorkBuddy 的模型选择器
 | 扫描产物 | `cjs/sites/*.scan.json` | 扫描原始数据、模型清单与自验证结果 |
 | 规则库 | `config/site-adapters.json` | 机器可读的精确规则 + 通用富文本规则 |
 | 手工覆盖 | `config/site-overrides.json` | 用户维护的选择器，优先级最高 |
-| 图形界面 | `electron-ui/` | 网关控制、七个桥接板块、对话、扫描、搜索、配置、历史、日志、额度 |
+| 图形界面 | `electron-ui/` | 网关控制、五个桥接板块、对话、扫描、搜索、配置、历史、日志、额度 |
 | 扫描器 | `tools/scan-site.cjs` | 打开站点、校准、学习选择器、探测模型、端到端自验证 |
 | DOM 诊断 | `tools/probe-site.cjs` | 只读表达式探测真实 DOM 结构 |
 | 通用注册引擎 | `relaylib/register_engine.py` | 多网关目录拉取、白名单过滤、幂等合并、写前镜像备份 |
@@ -80,13 +96,9 @@ DeepSeek Harness · WorkBuddy 的模型选择器
 
 | 板块 | 模块目录 | 监听端口 | 模型前缀 | 说明 |
 |---|---|---|---|---|
-| Loomy 桥接 | `loomy/` | 19876 | `LOOMYBRIDGE_` | 讯飞 Loomy 积分网关：多账号池、密码/短信登录、自动续期、余额流水、限流熔断、脱敏审计 |
 | 天翼池 | `tianyi/` | 17900 | `TIANYI_` | 天翼 AI 开放平台 `sk-` Key 池：轮询/最少使用/最久未用调度、失败换 Key 与冷却、自动停用 |
 | WorkBuddy 池 | `workbuddy/` | 7864 | `WB2API_` | 腾讯 CodeBuddy 多账号网关（Go 单文件）：OAuth 登录、账号轮转、429/402/404 分级冷却、会话粘性、内置运维面板、定时签到 |
 | 本地模型 | `localmodels/` | 47831 / 8080 | `STRATA_` / `MAYA_` | 统一管理 Strata 与 Maya 两个本机无密钥网关；三态状态：`离线` / `服务在跑·未加载模型` / `在线·模型 N` |
-| 模型转发 · FreeLLM | `freellmiproxy/` | 3001 | `FREellm_` | 对接独立 freellmapi 项目，控制台一键启停与注册 |
-| 模型转发 · 9Router | `9routerproxy/` | 20127 | `R9_` | 对接独立 9router 项目，控制台一键启停与注册 |
-| 模型转发 · OmniRoute | `omnirouteproxy/` | 20229 | `OMNI_` | 对接独立 OmniRoute 项目，控制台一键启停与注册 |
 
 **连接信息**：每个桥接板块顶部都有「连接信息」卡片，展示 Base URL、API Key 与模型前缀，支持逐项复制与一键复制全部。密钥在运行时由主进程从本机 `config.json` 读取，公开仓库不含任何真实密钥。
 
@@ -128,7 +140,7 @@ DeepSeek Harness · WorkBuddy 的模型选择器
 - Chrome 或 Edge，可自动探测，也可在配置里指定 `ChromePath`
 - Node.js 18+：仅源码运行/二次开发需要；便携包自带 Electron，会自动用它内置的 Node
 - Rust 工具链：仅自行编译网关时需要
-- Python 3.9+ 与 PyYAML：仅 Loomy / 天翼 / 注册引擎等桥接模块需要
+- Python 3.9+ 与 PyYAML：仅天翼 / 注册引擎等桥接模块需要
 - Go 工具链：仅重新编译 WorkBuddy 池网关时需要
 
 ---
@@ -214,9 +226,8 @@ curl.exe http://127.0.0.1:6788/status
     sites\<site>.scan.json     扫描原始数据与诊断
   electron-ui\                 控制台：index.html / main.cjs / preload.cjs
   assets\                      LOGO 与图标
-  loomy\ tianyi\ workbuddy\    三个额度/账号池桥接
+  tianyi\ workbuddy\          两个额度/账号池桥接
   localmodels\                 本地模型双网关
-  freellmiproxy\ 9routerproxy\ omnirouteproxy\   三个转发桥接
   relaylib\                    通用注册/卸载引擎
   data\                        登录 profile、历史、搜索记录（不入库）
   logs\                        按日期滚动的日志（不入库）
@@ -232,17 +243,16 @@ curl.exe http://127.0.0.1:6788/status
 
 ## 9. 图形界面功能
 
-左侧导航与底部停靠栏共七个板块：**网关控制**、**Loomy 桥接**、**天翼池**、**WorkBuddy 池**、**本地模型**、**模型转发**、**对话**。
+左侧导航与底部停靠栏共五个板块：**网关控制**、**天翼池**、**WorkBuddy 池**、**本地模型**、**对话**。
 
 | 板块 | 功能 |
 |---|---|
 | 网关控制 | 工作台内以分段子标签收纳八个子页：概览（状态、模型、Ping、登录、切换/删除站点）、扫描（网络搜索、扫描站点、添加为当前站点）、配置（编辑配置、初始化、清理运行数据、profile 缓存整理、本机接入方）、历史、日志、构建（编译同步与便携打包）、额度（检测、压缩续接、自动监控）、选择器（手工覆盖并测试） |
-| Loomy 桥接 | 一键启停、健康状态、积分与模型指标、白名单、注册/卸载到 WorkBuddy / DeepSeek Harness、积分流水、多账号池、配置、脱敏审计日志 |
 | 天翼池 | 一键启停、只读诊断与真实探测、白名单模型注册、多 `sk-` Key 池增删改与启停、配置、脱敏审计日志 |
 | WorkBuddy 池 | 一键启停、内置运维面板（OAuth 登录、账号池、签到、积分）、账号状态、诊断、配置、运行日志 |
 | 本地模型 | Strata / Maya 双网关三态探测、模型目录、连接信息、注册/卸载 |
-| 模型转发 | FreeLLM / 9Router / OmniRoute 三个独立网关的启停、设置、状态、模型注册与卸载 |
-| 对话 | 左右两栏聊天，会话列表按站点分组并可折叠，右键删除；模型下拉框按「桥接 · xxx」「转发 · xxx」「本地模型」分组，支持流式开关 |
+
+| 对话 | 左右两栏聊天，会话列表按站点分组并可折叠，右键删除；模型下拉框按「桥接 · xxx」「本地模型」分组，支持流式开关 |
 
 危险或不可逆操作（卸载桥接模型、删除站点、清理运行数据）在界面上保留明确的后果提示与二次确认。
 

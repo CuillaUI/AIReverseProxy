@@ -13,7 +13,7 @@ import urllib.request  # 导入 HTTP 请求模块，用于调用桥接服务
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # 导入 HTTP 服务类，用于搭建假上游
 from pathlib import Path  # 导入路径类，用于拼接测试文件
 
-FAKE_PORT = 18796  # 假上游端口，避开 loomy 测试端口
+FAKE_PORT = 18796  # 假上游端口，避开常用端口
 BRIDGE_PORT = 18797  # 测试桥接端口，避开真实端口
 SECRET = "test-secret-tianyi-0123456789"  # 测试用本地密钥
 MODEL = "Xing4.1-Preview"  # 测试白名单模型

@@ -1,3 +1,7 @@
+---
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # 版本发布
 
 不跟上游 `1.x`。发版是打时间标签并推送，工作流看到 `v*` 才创建 Release。

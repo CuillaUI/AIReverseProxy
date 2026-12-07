@@ -1,3 +1,7 @@
+---
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # 文心一言（baidu-wenxin）
 
 ## 基本信息

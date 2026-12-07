@@ -1,3 +1,7 @@
+---
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # AIReverseProxy 新增三个网关桥接模块设计（2026-12-05）
 
 > 本文件是设计规格（spec），记录"把 freellmapi / 9router / OmniRoute 三个独立网关接入 AIReverseProxy 控制台，并统一注册模型到 DSH 与 WorkBuddy"的完整方案。每次改动都带中文说明，便于回滚与交接。
@@ -6,14 +10,14 @@
 
 - 用户已在 `D:\Programs` 下独立安装三个免费模型转发网关：`freellmapi`（:3001）、`9router`（:20127）、`OmniRoute`（API :20229）。三者必须保持项目独立、源码零改动。
 - 用户希望由现有项目 `D:\Programs\AIReverseProxy` 作为统一控制中枢：控制三个网关的启用/停止，并把它们的模型注册到 DSH（DeepSeek Harness）与 WorkBuddy。
-- AIReverseProxy 已有四个成熟桥接（`loomy` / `tianyi` / `workbuddy` / `ocferry`），都实现了"本机 OpenAI 兼容网关 + 进程管控 + 一键注册到 DSH/WorkBuddy"，本项目是这套模式的自然扩展。
+- AIReverseProxy 已有多个成熟桥接（`tianyi` / `workbuddy` / `ocferry` 等），都实现了"本机 OpenAI 兼容网关 + 进程管控 + 一键注册到 DSH/WorkBuddy"，本项目是这套模式的自然扩展。
 
 ## 2. 已验证的现状证据
 
 - `tianyi/register_models.py`：从 `http://127.0.0.1:{port}/v1/models` 拉目录，按白名单与前缀（如 `TIANYI_`）生成条目，写入 WorkBuddy `~/.workbuddy/models.json` 与 DSH `~/.dsh/profiles/desktop/cordis.patch.yml` 的 `llm-pi-ai` provider；写前镜像备份，只管自己前缀。
 - `ocferry/src/dsh-config.js`：用 yaml 文档模型把 provider 合并进已有的 `llm-pi-ai` 条目（绝不追加第二条），`syncDshProvider` 实现内容相同不写、写前备份、原子替换、卸载只摘自己的键。
 - 实测 `~/.dsh/profiles/desktop/cordis.patch.yml` 已含 `Magpie` / `Loomy` / `tianyi` / `wb2api` 等 provider，证明这套写入真实生效。
-- `electron-ui/main.cjs`：四个桥接统一用 `spawn` 启子进程、`taskkill /PID /T /F` 递归停止、退出时 `shutdownChildren()` 兜底清理；IPC 通道用独立前缀（如 `loomy:`）。
+- `electron-ui/main.cjs`：四个桥接统一用 `spawn` 启子进程、`taskkill /PID /T /F` 递归停止、退出时 `shutdownChildren()` 兜底清理；IPC 通道用独立前缀（如 `tianyi:`）。
 - 三个网关都暴露标准 `/v1/models` + `/v1/chat/completions`；freellmapi 已验证返回 329 个模型并能真实转发（auto → Nvidia 免费模型，返回 PONG，cost=0）。
 
 ## 3. 总体结构（已获用户确认）
@@ -46,7 +50,7 @@ AIReverseProxy/
 - 停止：按 PID `taskkill /PID /T /F` 递归终止
 - 状态探测：`GET /v1/models` 判断在线与模型数
 - 退出兜底：并入 `shutdownChildren()`
-- IPC 通道前缀：`freellmiproxy:*` / `9routerproxy:*` / `omnirouteproxy:*`（避免与 `loomy:` 等冲突）
+- IPC 通道前缀：`freellmiproxy:*` / `9routerproxy:*` / `omnirouteproxy:*`（避免与其它桥接通道冲突）
 - `preload.cjs` 暴露对应 API；`index.html` 加三个标签页，每个含：启动/停止、状态灯、模型数、注册到 DSH/WorkBuddy、卸载。
 
 ## 5. 模型注册与隔离约定（已获用户确认）

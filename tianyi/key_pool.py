@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-  # 声明源码编码为 UTF-8，保证中文注释可读
 # 天翼 token 池：管理多个天翼 AI 开放平台 sk- API Key，负责调度、冷却与脱敏视图。
-# 与 loomy 不同，天翼上游是标准 OpenAI 接口，不需要桌面登录态、密码登录或签名续期。
+# 天翼上游是标准 OpenAI 接口，不需要桌面登录态、密码登录或签名续期。
 
 import json  # 导入 JSON 模块，用于读写 keys.json
 import os  # 导入操作系统模块，用于原子替换文件

@@ -1,3 +1,7 @@
+---
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # internal/ratelimit
 
 模型限流映射：额度口径、降级链解析、策略持久化与导出包。三处消费方共用同一段代码：

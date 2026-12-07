@@ -1,3 +1,7 @@
+---
+author: CuillaUI
+homepage: https://cuillaui.github.io/
+---
 # AIReverseProxy 使用指南（v0.30）
 
 本文档覆盖网关的日常使用与 v0.24–v0.30 新增能力。架构与目录见 [README.md](../README.md)。

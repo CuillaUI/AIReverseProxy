@@ -26,12 +26,6 @@ node_modules/
 *.utf8
 # 可执行文件：由源码构建产出，不纳入版本控制
 *.exe
-# Loomy 桥接本机凭据与运行时数据：含密钥、密码与日志，绝不入库
-/loomy/config.json
-/loomy/accounts.json
-/loomy/catalog.cache.json
-/loomy/logs/
-/loomy/backups/
 # 天翼 token 池的本机密钥与运行时数据：含 local_secret、sk- API Key 与日志，绝不入库
 /tianyi/config.json
 /tianyi/keys.json
@@ -47,20 +41,14 @@ node_modules/
 /backups/
 **/backups/
 *.bak
-# 四个转发/本地模型桥接的本机配置：含 local_secret 与本机绝对路径，绝不入库；仓库改提供 config.example.json 脱敏模板
-/9routerproxy/config.json
-/freellmiproxy/config.json
+# 三个桥接/本地模型桥接的本机配置：含 local_secret 与本机绝对路径，绝不入库；仓库改提供 config.example.json 脱敏模板
 /localmodels/config.json
-/omnirouteproxy/config.json
 # 运行时模型目录缓存：可随时重新拉取，不入库
 **/catalog.cache.json
 **/catalog.*.cache.json
 # 各桥接模块运行日志与审计流水：含账号与请求元数据，绝不入库
 /tianyi/logs/
-/loomy/logs/
 /workbuddy/logs/
-# Loomy / 天翼桥接的本机配置文件：含 local_secret、账号与上游地址，绝不入库；仓库改提供 config.example.json 脱敏模板
-# 注：上面第 30/36 行已分别忽略 loomy/config.json 与 tianyi/config.json，此处仅作归类说明
 
 # 本地 Agent 学习/错误记录：仅本机留档，不进入公开仓库
 .learnings/

@@ -47,22 +47,10 @@ contextBridge.exposeInMainWorld('api', { // 向渲染进程暴露受控 API 对�
   buildRelease: () => ipcRenderer.invoke('build:release'), // 打包 release 压缩包
   onBuildLog: (cb) => ipcRenderer.on('build:log', (event, text) => cb(text)), // 订阅编译打包日志
   openExternal: (url) => ipcRenderer.invoke('open:external', url), // 用系统浏览器打开外部链接
-  loomyStart: () => ipcRenderer.invoke('loomy:start'), // 启动 Loomy 桥接网关
-  loomyStop: () => ipcRenderer.invoke('loomy:stop'), // 停止 Loomy 桥接网关
-  loomyStatus: () => ipcRenderer.invoke('loomy:status'), // 查询 Loomy 综合状态（进程、登录态、健康）
-  loomyQuery: (route, body) => ipcRenderer.invoke('loomy:query', route, body), // 调用 Loomy 只读端点（模型、积分、账号池视图）
-  loomyAdmin: (route, body) => ipcRenderer.invoke('loomy:admin', route, body), // 调用 Loomy 账号池管理端点（增删改、续期、重绑、短信）
-  loomyConfigGet: () => ipcRenderer.invoke('loomy:config:get'), // 读取 Loomy 网关配置
-  loomyConfigSave: (cfg) => ipcRenderer.invoke('loomy:config:save', cfg), // 保存 Loomy 网关配置（安全字段锁定）
-  loomyRegister: (action, target) => ipcRenderer.invoke('loomy:register', action, target), // 注册或卸载桥接模型到 WorkBuddy / DeepSeek Harness
-  loomyLogs: (limit) => ipcRenderer.invoke('loomy:logs', limit), // 读取 Loomy 脱敏审计日志
-  loomyClientSession: () => ipcRenderer.invoke('loomy:client-session'), // 读取桌面客户端当前 32 位会话令牌，供一键填充
-  loomyProbe: () => ipcRenderer.invoke('loomy:probe'), // 发起一次最小化真实探测（消耗少量积分）
-  loomyDoctor: () => ipcRenderer.invoke('loomy:doctor'), // 运行 Loomy 只读诊断脚本
   // 三个模型转发网关桥接的统一 API：模块名参数决定操作哪一个网关
-  relayStart: (module) => ipcRenderer.invoke('relay:start', module), // 启动指定网关进程
-  relayStop: (module) => ipcRenderer.invoke('relay:stop', module), // 停止指定网关进程
-  relayStatus: (module) => ipcRenderer.invoke('relay:status', module), // 查询指定网关状态
+  relayStart: (module, gwId) => ipcRenderer.invoke('relay:start', module, gwId), // 启动指定网关进程，gwId 为本地模型的 strata/maya
+  relayStop: (module, gwId) => ipcRenderer.invoke('relay:stop', module, gwId), // 停止指定网关进程，gwId 为本地模型的 strata/maya
+  relayStatus: (module, gwId) => ipcRenderer.invoke('relay:status', module, gwId), // 查询指定网关状态，gwId 为本地模型的 strata/maya
   relayRegister: (module, action, target) => ipcRenderer.invoke('relay:register', module, action, target), // 注册/卸载模型到 DSH 或 WorkBuddy
   relayOpenDashboard: (module) => ipcRenderer.invoke('relay:openDashboard', module), // 打开网关设置网址（单独按钮）
   relayModels: (module) => ipcRenderer.invoke('relay:models', module), // 列出指定模块各网关的模型目录，供本地模型板块渲染
@@ -96,7 +84,6 @@ contextBridge.exposeInMainWorld('api', { // 向渲染进程暴露受控 API 对�
   bridgeModels: () => ipcRenderer.invoke('bridge:models'), // 列出当前已启用桥接服务的模型，供对话下拉框合并
   bridgeChat: (body) => ipcRenderer.invoke('bridge:chat', body), // 按模型前缀路由的非流式桥接对话
   bridgeStream: (body) => ipcRenderer.invoke('bridge:stream', body), // 按模型前缀路由的流式桥接对话
-  loomyConn: () => ipcRenderer.invoke('loomy:conn'), // 读取 Loomy 网关连接信息（Base URL + 本地密钥），供连接信息卡片复制
   tianyiConn: () => ipcRenderer.invoke('tianyi:conn'), // 读取天翼网关连接信息（Base URL + 本地密钥），供连接信息卡片复制
   wb2apiConn: () => ipcRenderer.invoke('wb2api:conn'), // 读取 WorkBuddy 网关连接信息（Base URL + 本机密钥），供连接信息卡片复制
   relayConn: (module, gwId) => ipcRenderer.invoke('relay:conn', module, gwId), // 读取指定转发网关连接信息（Base URL + 本地密钥），gwId 用于本地模型双网关
